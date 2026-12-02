@@ -30,18 +30,30 @@ cp "$ROOT/web/"* "$PKG_ROOT/www/"
 chmod 755 "$SPK_DIR/scripts/"*
 chmod 755 "$PKG_ROOT/"*.py
 
-# DSM expects package payload integrity metadata in INFO for reliable
-# manual installation. Keep archive ownership consistent with packages
-# produced by Synology's package toolchain (root:root).
-tar --owner=0 --group=0 --numeric-owner -czf "$SPK_DIR/package.tgz" -C "$PKG_ROOT" .
+# Use relative top-level names (no "./" prefix) and POSIX USTAR headers.
+# Synology's package parser can reject GNU-format outer tar archives even
+# when generic tar tools can list and extract them.
+(
+    cd "$PKG_ROOT"
+    find . -mindepth 1 -maxdepth 1 -printf '%P\n' | LC_ALL=C sort
+) > "$TMP/package-files.list"
+
+tar --format=ustar --owner=0 --group=0 --numeric-owner \
+    -czf "$SPK_DIR/package.tgz" -C "$PKG_ROOT" -T "$TMP/package-files.list"
+
 PACKAGE_MD5=$(md5sum "$SPK_DIR/package.tgz" | awk '{print $1}')
 EXTRACT_SIZE=$(du -sk "$PKG_ROOT" | awk '{print $1}')
 printf 'checksum="%s"\n' "$PACKAGE_MD5" >> "$SPK_DIR/INFO"
 printf 'extractsize="%s"\n' "$EXTRACT_SIZE" >> "$SPK_DIR/INFO"
 
-tar --owner=0 --group=0 --numeric-owner -cf "$OUT" -C "$SPK_DIR" INFO package.tgz scripts conf LICENSE
+# INFO is deliberately the first outer member. Avoid archiving "." so that
+# paths have no leading "./" component. Use USTAR for the outer SPK too.
+tar --format=ustar --owner=0 --group=0 --numeric-owner \
+    -cf "$OUT" -C "$SPK_DIR" INFO package.tgz scripts conf LICENSE
 
 echo "Built: $OUT"
 echo "Package version: $VERSION"
 echo "Package payload MD5: $PACKAGE_MD5"
+echo "Package extract size: ${EXTRACT_SIZE} KiB"
+echo "Outer and inner tar format: POSIX USTAR"
 echo "Architecture: noarch (Python 3 runtime required)"

@@ -67,18 +67,25 @@ jobs:
           tar -tf dist/*.spk | grep -Fx "conf/resource"
           python - <<'PY'
           import glob
+          import gzip
           import hashlib
           import io
           import re
           import tarfile
 
           spk_path = glob.glob("dist/*.spk")[0]
-          with tarfile.open(spk_path, "r:") as spk:
+          spk_bytes = open(spk_path, "rb").read()
+          with tarfile.open(fileobj=io.BytesIO(spk_bytes), mode="r:") as spk:
               members = spk.getmembers()
-              names = {member.name for member in members}
-              required = {"INFO", "package.tgz", "scripts", "conf", "LICENSE"}
-              assert required.issubset(names), f"Missing SPK entries: {required - names}"
-              assert all(member.uid == 0 and member.gid == 0 for member in members), "SPK entries must be owned by root:root"
+              names = [member.name for member in members]
+              required = ["INFO", "package.tgz", "scripts", "conf", "LICENSE"]
+              assert names[:2] == required[:2], f"INFO and package.tgz must be first: {names[:2]}"
+              assert set(required).issubset(names), f"Missing SPK entries: {set(required) - set(names)}"
+              assert all(not name.startswith("./") for name in names), "SPK paths must not start with ./"
+              assert all(member.uid == 0 and member.gid == 0 for member in members), "SPK entries must be root:root"
+              for member in members:
+                  header = spk_bytes[member.offset:member.offset + 512]
+                  assert header[257:263] == b"ustar\\0" and header[263:265] == b"00", f"{member.name} is not POSIX USTAR"
               info = spk.extractfile("INFO").read().decode("utf-8")
               payload = spk.extractfile("package.tgz").read()
 
@@ -87,11 +94,18 @@ jobs:
           actual = hashlib.md5(payload).hexdigest()
           assert match.group(1) == actual, f"INFO checksum mismatch: {match.group(1)} != {actual}"
 
-          with tarfile.open(fileobj=io.BytesIO(payload), mode="r:gz") as package:
-              assert "server.py" in {member.name.lstrip("./") for member in package.getmembers()}
-              assert all(member.uid == 0 and member.gid == 0 for member in package.getmembers()), "package.tgz entries must be owned by root:root"
+          inner_bytes = gzip.decompress(payload)
+          with tarfile.open(fileobj=io.BytesIO(inner_bytes), mode="r:") as package:
+              inner_members = package.getmembers()
+              inner_names = [member.name for member in inner_members]
+              assert "server.py" in inner_names
+              assert all(not name.startswith("./") for name in inner_names), "Payload paths must not start with ./"
+              assert all(member.uid == 0 and member.gid == 0 for member in inner_members), "Payload entries must be root:root"
+              for member in inner_members:
+                  header = inner_bytes[member.offset:member.offset + 512]
+                  assert header[257:263] == b"ustar\\0" and header[263:265] == b"00", f"Payload {member.name} is not POSIX USTAR"
 
-          print(f"SPK metadata and package.tgz checksum verified: {actual}")
+          print(f"SPK USTAR format, payload checksum and root ownership verified: {actual}")
           PY
 
       - name: Upload DSM package

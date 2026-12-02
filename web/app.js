@@ -134,7 +134,8 @@ function renderSummary(snapshot) {
   setText("summary-board", tempText(board));
   setText("summary-board-meta", board ? board.label + (board.status === "unverified" ? " · 待验证" : "") : "NCT6798 · 未读取");
   setText("summary-hba", tempText(hba));
-  setText("summary-hba-meta", hba ? hba.label : (sourceStatus(snapshot, "hba").error || "MPI IO Unit Page 7"));
+  const hbaSource = sourceStatus(snapshot, "hba");
+  setText("summary-hba-meta", hba ? hba.label : ("MPI IO Unit Page 7 · " + statusLabel(hbaSource.status)));
   setText("summary-disk", hottest ? diskTemp(hottest) : "N/A");
   setText("summary-disk-meta", hottest ? hottest.path + " · " + hottest.model : "暂无有效磁盘温度");
 
@@ -200,7 +201,7 @@ function renderBay(disk, bay) {
   if (!disk) {
     return detailButton("bay", String(bay), '<span class="bay-number">' + String(bay).padStart(2, "0") + '</span>' + icon("disk") + '<span class="bay-temp">—</span>', "bay empty");
   }
-  const state = disk.status === "suspect" ? "warning" : (disk.temperature_c != null && disk.temperature_c >= 50 ? "critical" : "occupied");
+  const state = disk.status === "suspect" ? "warning" : "occupied";
   return detailButton("disk", disk.path,
     '<span class="bay-number">' + String(bay).padStart(2, "0") + '</span>' + icon("disk") +
     '<span class="bay-temp">' + esc(diskTemp(disk)) + '</span><span class="bay-model">' + esc(disk.model || disk.path) + '</span>',
@@ -263,7 +264,7 @@ function zoneCard(zone, detailed) {
   return detailButton("zone", zone.id,
     '<div class="zone-top"><span class="zone-fan-icon">' + icon("fan") + '</span>' +
     '<span class="zone-title"><strong>' + esc(zone.name) + '</strong><small>' + esc(zone.hardware) + '</small></span>' +
-    '<span class="zone-state">AUTO*</span></div>' +
+    '<span class="zone-state">MONITOR</span></div>' +
     '<div class="zone-metrics"><div class="zone-metric"><span>Fan Speed</span><strong>' + rpm + ' <small>RPM</small></strong></div>' +
     '<div class="zone-metric"><span>PWM Readback</span><strong>' + pwm + '</strong></div></div>' +
     '<div class="zone-note">' + esc(zone.detail) + ' · ' + esc(feedback) + '</div>',

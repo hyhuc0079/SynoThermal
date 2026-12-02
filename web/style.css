@@ -330,3 +330,4 @@ td strong { color: var(--text); font-weight: 700; }
   .bay-grid { grid-template-columns: repeat(3,minmax(0,1fr)); }
   .source-grid { grid-template-columns: 1fr; }
 }
+body.drawer-open { overflow: hidden; }

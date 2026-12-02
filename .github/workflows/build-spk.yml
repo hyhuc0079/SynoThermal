@@ -6,9 +6,11 @@ on:
       - main
       - "feat/**"
       - "fix/**"
+      - "ui/**"
   pull_request:
     branches:
       - main
+      - "feat/**"
   workflow_dispatch:
 
 permissions:
@@ -28,6 +30,9 @@ jobs:
 
       - name: Compile Python sources
         run: python -m py_compile src/*.py
+
+      - name: Check dashboard JavaScript syntax
+        run: node --check web/app.js
 
       - name: Run unit and integration tests as the runner user
         env:

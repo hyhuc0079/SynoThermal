@@ -20,6 +20,7 @@ ARC_SPM_EXEC = "/var/packages/arc-control/target/app/bin/spm-exec"
 NVME_BIN_CANDIDATES = ("/sbin/nvme", "/usr/sbin/nvme", "/bin/nvme", "/usr/bin/nvme")
 PYTHON_BIN_CANDIDATES = ("/bin/python3", "/usr/bin/python3")
 HBA_HOST_PATH = "/sys/class/scsi_host/host4"
+HBA_PROBE_PATH = "/var/packages/SynoThermal/privileged/hba_mpi_temp_probe.py"
 
 
 def now_iso():
@@ -174,6 +175,14 @@ def collect_hwmon(root="/sys/class/hwmon"):
             status = classify_hwmon_temperature(chip, label, raw_value, fault)
             maximum = _number(base + "_max")
             critical = _number(base + "_crit")
+            if chip.lower() == "coretemp" or (
+                chip.lower() == "nct6798" and label.upper().startswith("PECI AGENT")
+            ):
+                group = "cpu"
+            elif chip.lower() == "nct6798":
+                group = "board"
+            else:
+                group = "other"
             sensors.append({
                 "id": "hwmon.%s.%s" % (chip, channel),
                 "source": "hwmon",
@@ -181,7 +190,7 @@ def collect_hwmon(root="/sys/class/hwmon"):
                 "device_path": device_path,
                 "channel": channel,
                 "label": label,
-                "group": "cpu" if chip.lower() == "coretemp" else ("board" if chip.lower() == "nct6798" else "other"),
+                "group": group,
                 "value": round(raw_value / 1000.0, 1) if raw_value is not None else None,
                 "raw_value": raw_value,
                 "unit": "C",
@@ -422,13 +431,10 @@ def collect_hba():
         }
         return {"sensors": [sensor], "errors": [message], "found": True}
 
-    probe = os.path.join(
-        os.path.dirname(os.path.abspath(__file__)),
-        "tools", "hardware-audit", "hba_mpi_temp_probe.py"
-    )
+    probe = HBA_PROBE_PATH
     try:
         if not is_trusted_root_file(probe, executable=False):
-            raise RuntimeError("Packaged HBA probe is missing or not root-owned/read-only")
+            raise RuntimeError("Trusted HBA probe is missing or not root-owned/read-only")
         python_bin = find_trusted_executable(PYTHON_BIN_CANDIDATES, "Python 3")
         output = run_spm_exec([python_bin, "-I", probe], timeout=15)
         return {"sensors": parse_hba_probe_output(output), "errors": [], "found": True}

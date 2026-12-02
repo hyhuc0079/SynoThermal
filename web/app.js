@@ -176,7 +176,7 @@ function renderComponents(snapshot) {
   const cpu = findSensor(sensors, (s) => s.group === "cpu" && /package/i.test(s.label)) || findSensor(sensors, (s) => s.group === "cpu");
   const board = findSensor(sensors, (s) => s.device === "nct6798" && s.channel === "temp1");
   const hba = findSensor(sensors, (s) => s.group === "hba");
-  const boardChannels = sensors.filter((s) => s.device === "nct6798").length;
+  const boardChannels = sensors.filter((s) => s.device === "nct6798" && s.group === "board").length;
   $("component-grid").innerHTML =
     renderComponentNode("cpu", "CPU", "cpu", cpu, cpu ? "coretemp · Package" : "coretemp · 未读取", "未发现 CPU 温度") +
     renderComponentNode("ram", "RAM", "memory", null, "DIMM · 温度未发现", "未发现 DIMM 温度传感器") +
@@ -476,14 +476,14 @@ function openDetails(type, id) {
   if (type === "component") {
     if (id === "cpu") {
       const items = sensors.filter((sensor) => sensor.group === "cpu");
-      title = "CPU"; subtitle = "处理器温度与核心传感器";
+      title = "CPU"; subtitle = "coretemp / PECI · 处理器温度遥测";
       body = detailSection("CPU sensors", items.length ? items.map((sensor) => '<div class="detail-row"><span>' + esc(sensor.label) + '</span><strong>' + esc(tempText(sensor)) + ' · ' + esc(statusLabel(sensor.status)) + '</strong></div>').join("") : '<div class="detail-callout">当前没有可用的 CPU 温度传感器。</div>');
     } else if (id === "ram") {
       title = "RAM"; subtitle = "内存模块信息";
       body = detailSection("DIMM temperature", '<div class="detail-callout warning">当前硬件发现记录未找到可读取的 DIMM 温度通道。内存仍作为硬件组件显示，但不会虚构温度读数。</div>') +
         detailSection("Discovery", detailRows([["采集状态", "未发现温度传感器"], ["当前版本", "只读监控"], ["后续", "如发现有效 TSOD / SPD 温度路径再接入"]]));
     } else if (id === "board") {
-      const items = sensors.filter((sensor) => sensor.device === "nct6798");
+      const items = sensors.filter((sensor) => sensor.device === "nct6798" && sensor.group === "board");
       title = "Motherboard"; subtitle = "NCT6798 Super I/O · 主板传感器";
       body = detailSection("Board sensors", items.length ? items.map((sensor) => '<div class="detail-row"><span>' + esc(sensor.label + " · " + sensor.channel) + '</span><strong>' + esc(tempText(sensor)) + ' · ' + esc(statusLabel(sensor.status)) + '</strong></div>').join("") : '<div class="detail-callout">NCT6798 传感器尚未读取。</div>') +
         detailSection("PCH", '<div class="detail-callout warning">PCH 是主板芯片组（传统称南桥）。当前 PCH_CHIP_* / PCH_CPU_* 通道读数为 0 或不可用，尚不能作为真实温度使用。</div>');

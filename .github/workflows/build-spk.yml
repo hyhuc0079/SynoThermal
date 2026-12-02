@@ -73,6 +73,13 @@ jobs:
           import re
           import tarfile
 
+          def assert_ustar(archive_bytes, members, label):
+              for member in members:
+                  header = archive_bytes[member.offset:member.offset + 512]
+                  assert header[257:263] == b"ustar\0" and header[263:265] == b"00", (
+                      f"{label} member {member.name} is not POSIX USTAR"
+                  )
+
           spk_path = glob.glob("dist/*.spk")[0]
           spk_bytes = open(spk_path, "rb").read()
           with tarfile.open(fileobj=io.BytesIO(spk_bytes), mode="r:") as spk:
@@ -83,9 +90,7 @@ jobs:
               assert set(required).issubset(names), f"Missing SPK entries: {set(required) - set(names)}"
               assert all(not name.startswith("./") for name in names), "SPK paths must not start with ./"
               assert all(member.uid == 0 and member.gid == 0 for member in members), "SPK entries must be root:root"
-              for member in members:
-                  header = spk_bytes[member.offset:member.offset + 512]
-                  assert header[257:263] == b"ustar\\0" and header[263:265] == b"00", f"{member.name} is not POSIX USTAR"
+              assert_ustar(spk_bytes, members, "SPK")
               info = spk.extractfile("INFO").read().decode("utf-8")
               payload = spk.extractfile("package.tgz").read()
 
@@ -101,9 +106,7 @@ jobs:
               assert "server.py" in inner_names
               assert all(not name.startswith("./") for name in inner_names), "Payload paths must not start with ./"
               assert all(member.uid == 0 and member.gid == 0 for member in inner_members), "Payload entries must be root:root"
-              for member in inner_members:
-                  header = inner_bytes[member.offset:member.offset + 512]
-                  assert header[257:263] == b"ustar\\0" and header[263:265] == b"00", f"Payload {member.name} is not POSIX USTAR"
+              assert_ustar(inner_bytes, inner_members, "package.tgz")
 
           print(f"SPK USTAR format, payload checksum and root ownership verified: {actual}")
           PY

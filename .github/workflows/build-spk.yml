@@ -128,16 +128,7 @@ jobs:
 
           probe_sha256 = hashlib.sha256(probe_bytes).hexdigest()
           for script_name, script in (("postinst", postinst_script), ("postupgrade", postupgrade_script)):
-              digest_match = re.search(r'^EXPECTED_PROBE_SHA256="([0-9a-f]{64})"          PY
-
-      - name: Upload DSM package
-        uses: actions/upload-artifact@v4
-        with:
-          name: SynoThermal-v0.1.0-0008-SPK
-          path: dist/*.spk
-          if-no-files-found: error
-          retention-days: 30
-, script, re.MULTILINE)
+              digest_match = re.search(r'^EXPECTED_PROBE_SHA256="([0-9a-f]{64})"$', script, re.MULTILINE)
               assert digest_match, "{} does not contain an embedded HBA probe digest".format(script_name)
               assert digest_match.group(1) == probe_sha256, "{} HBA probe digest mismatch".format(script_name)
               assert "/var/packages/SynoThermal/privileged/hba_mpi_temp_probe.py" in script

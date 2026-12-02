@@ -143,8 +143,10 @@ function renderSummary(snapshot) {
   [["summary-cpu", cpu], ["summary-board", board], ["summary-hba", hba]].forEach(([id, sensor]) => {
     const node = $(id);
     node.classList.remove("state-warning", "state-unavailable");
-    if (sensor) node.classList.add(valueState(sensor));
-    else node.classList.add("state-unavailable");
+    const state = sensor ? valueState(sensor) : "state-unavailable";
+    // A healthy sensor intentionally returns an empty state class. DOMTokenList
+    // rejects classList.add(""), which previously aborted the whole dashboard.
+    if (state) node.classList.add(state);
   });
   const diskNode = $("summary-disk");
   diskNode.classList.remove("state-warning", "state-unavailable");

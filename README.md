@@ -50,7 +50,7 @@ sh -n packaging/scripts/start-stop-status
 sh scripts/build-spk.sh
 ~~~
 
-The output is written to `dist/SynoThermal-0.1.0-0005-noarch.spk`.
+The output is written to `dist/SynoThermal-0.1.0-0006-noarch.spk`.
 
 ### Install
 

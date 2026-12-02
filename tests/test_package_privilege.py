@@ -14,6 +14,7 @@ class PackagePrivilegeTests(unittest.TestCase):
         self.assertEqual(config["groupname"], "synothermal")
         actions = {item["action"]: item["run-as"] for item in config.get("ctrl-script", [])}
         self.assertEqual(actions, {"postinst": "root", "postupgrade": "root", "postuninst": "root"})
+
     def test_no_privileged_collector_is_packaged_or_referenced(self):
         self.assertFalse((ROOT / "src" / "privileged_collector.py").exists())
         build_script = (ROOT / "scripts" / "build-spk.sh").read_text()
@@ -37,6 +38,7 @@ class PackagePrivilegeTests(unittest.TestCase):
             self.assertIn("chown root:root", script)
             self.assertIn("/privileged/hba_mpi_temp_probe.py", script)
         self.assertIn("hba_mpi_temp_probe.py", postuninst)
+
     def test_package_user_supervisor_restarts_http_service(self):
         supervisor = (ROOT / "src" / "supervisor.py").read_text()
         lifecycle = (ROOT / "packaging" / "scripts" / "start-stop-status").read_text()

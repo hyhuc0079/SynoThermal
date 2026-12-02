@@ -68,8 +68,9 @@ start_service() {
         exit 1
     }
 
+    umask 027
     mkdir -p "$RUN_DIR" "$LOG_DIR" || exit 1
-    chmod 750 "$VAR_DIR" "$RUN_DIR" "$LOG_DIR"
+    chmod 750 "$RUN_DIR" "$LOG_DIR"
 
     if is_running; then
         echo "SynoThermal is already running."

@@ -1,0 +1,7 @@
+#!/bin/sh
+set -eu
+umask 027
+VAR_DIR="/var/packages/SynoThermal/var"
+mkdir -p "$VAR_DIR/run" "$VAR_DIR/log"
+chmod 750 "$VAR_DIR/run" "$VAR_DIR/log"
+exit 0

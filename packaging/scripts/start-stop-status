@@ -1,0 +1,122 @@
+#!/bin/sh
+set -eu
+
+PKG_NAME="SynoThermal"
+PKG_DIR="/var/packages/${PKG_NAME}/target"
+VAR_DIR="/var/packages/${PKG_NAME}/var"
+RUN_DIR="${VAR_DIR}/run"
+LOG_DIR="${VAR_DIR}/log"
+PID_FILE="${RUN_DIR}/server.pid"
+LOG_FILE="${LOG_DIR}/server.log"
+PORT="8765"
+
+find_python() {
+    command -v python3 2>/dev/null && return 0
+    for candidate in /bin/python3 /usr/bin/python3 /usr/local/bin/python3; do
+        if [ -x "$candidate" ]; then
+            echo "$candidate"
+            return 0
+        fi
+    done
+    return 1
+}
+
+is_running() {
+    [ -r "$PID_FILE" ] || return 1
+    pid=$(cat "$PID_FILE" 2>/dev/null)
+    case "$pid" in
+        ""|*[!0-9]*) return 1 ;;
+    esac
+    kill -0 "$pid" 2>/dev/null || return 1
+    [ -r "/proc/$pid/cmdline" ] || return 1
+    command_line=$(tr '\000' ' ' < "/proc/$pid/cmdline" 2>/dev/null)
+    case "$command_line" in
+        *"$PKG_DIR/server.py"*) return 0 ;;
+        *) return 1 ;;
+    esac
+}
+
+stop_service() {
+    if ! is_running; then
+        rm -f "$PID_FILE"
+        echo "SynoThermal is stopped."
+        return 0
+    fi
+
+    pid=$(cat "$PID_FILE")
+    kill -TERM "$pid" 2>/dev/null || true
+    count=0
+    while is_running && [ "$count" -lt 15 ]; do
+        sleep 1
+        count=$((count + 1))
+    done
+    if is_running; then
+        # Re-check the PID command line before escalating.
+        kill -KILL "$pid" 2>/dev/null || true
+    fi
+    rm -f "$PID_FILE"
+    echo "SynoThermal stopped."
+}
+
+start_service() {
+    python_bin=$(find_python) || {
+        echo "ERROR: Python 3 is required but was not found." >&2
+        exit 1
+    }
+    [ -r "$PKG_DIR/server.py" ] || {
+        echo "ERROR: server.py is missing at $PKG_DIR." >&2
+        exit 1
+    }
+
+    umask 027
+    mkdir -p "$RUN_DIR" "$LOG_DIR" || exit 1
+    chmod 750 "$RUN_DIR" "$LOG_DIR"
+
+    if is_running; then
+        echo "SynoThermal is already running."
+        return 0
+    fi
+    rm -f "$PID_FILE"
+
+    umask 027
+    nohup "$python_bin" "$PKG_DIR/server.py" \
+        --host 0.0.0.0 --port "$PORT" \
+        >> "$LOG_FILE" 2>&1 </dev/null &
+    server_pid=$!
+    printf '%s\n' "$server_pid" > "$PID_FILE"
+
+    sleep 2
+    if is_running; then
+        echo "SynoThermal started as the package user on TCP port $PORT."
+        return 0
+    fi
+
+    echo "ERROR: SynoThermal failed to start. See $LOG_FILE." >&2
+    [ ! -r "$LOG_FILE" ] || tail -n 60 "$LOG_FILE" >&2
+    rm -f "$PID_FILE"
+    return 1
+}
+
+case "${1:-}" in
+    start)
+        start_service
+        ;;
+    stop)
+        stop_service
+        ;;
+    status)
+        if is_running; then
+            echo "SynoThermal is running as the package user."
+            exit 0
+        fi
+        echo "SynoThermal is stopped."
+        exit 3
+        ;;
+    log)
+        [ ! -r "$LOG_FILE" ] || tail -n 60 "$LOG_FILE"
+        ;;
+    *)
+        echo "Usage: $0 {start|stop|status|log}"
+        exit 1
+        ;;
+esac

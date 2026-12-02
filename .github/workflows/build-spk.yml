@@ -43,6 +43,8 @@ jobs:
         run: |
           sh -n packaging/scripts/start-stop-status
           sh -n packaging/scripts/postinst
+          sh -n packaging/scripts/preupgrade
+          sh -n packaging/scripts/postupgrade
           sh -n packaging/scripts/postuninst
           sh -n scripts/build-spk.sh
           python -m json.tool packaging/conf/privilege >/dev/null
@@ -67,6 +69,8 @@ jobs:
           fi
           tar -tf dist/*.spk | grep -Fx "conf/privilege"
           tar -tf dist/*.spk | grep -Fx "conf/resource"
+          tar -tf dist/*.spk | grep -Fx "scripts/preupgrade"
+          tar -tf dist/*.spk | grep -Fx "scripts/postupgrade"
           python - <<'PY'
           import glob
           import gzip
@@ -124,7 +128,7 @@ jobs:
       - name: Upload DSM package
         uses: actions/upload-artifact@v4
         with:
-          name: SynoThermal-v0.1.0-0006-SPK
+          name: SynoThermal-v0.1.0-0007-SPK
           path: dist/*.spk
           if-no-files-found: error
           retention-days: 30

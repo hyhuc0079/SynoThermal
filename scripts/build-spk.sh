@@ -23,6 +23,8 @@ cp "$ROOT/packaging/port_conf/SynoThermal.sc" "$PKG_ROOT/port_conf/SynoThermal.s
 cp "$ROOT/LICENSE" "$SPK_DIR/LICENSE"
 cp "$ROOT/packaging/scripts/start-stop-status" "$SPK_DIR/scripts/start-stop-status"
 cp "$ROOT/packaging/scripts/postinst" "$SPK_DIR/scripts/postinst"
+cp "$ROOT/packaging/scripts/preupgrade" "$SPK_DIR/scripts/preupgrade"
+cp "$ROOT/packaging/scripts/postupgrade" "$SPK_DIR/scripts/postupgrade"
 cp "$ROOT/packaging/scripts/postuninst" "$SPK_DIR/scripts/postuninst"
 cp "$ROOT/src/"*.py "$PKG_ROOT/"
 cp "$ROOT/web/"* "$PKG_ROOT/www/"

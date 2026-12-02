@@ -50,7 +50,7 @@ sh -n packaging/scripts/start-stop-status
 sh scripts/build-spk.sh
 ~~~
 
-The output is written to `dist/SynoThermal-0.1.0-0006-noarch.spk`.
+The output is written to `dist/SynoThermal-0.1.0-0007-noarch.spk`.
 
 ### Install
 
@@ -62,6 +62,21 @@ The output is written to `dist/SynoThermal-0.1.0-0006-noarch.spk`.
 Installing or starting the package does not require a DSM reboot. The service can be stopped and started through Package Center. A small supervisor process also runs as `synothermal` and restarts the HTTP service if it exits unexpectedly; it does not run as root.
 
 The dashboard listens on TCP port 8765 on the NAS interfaces. DSM port-config registration marks this service as not eligible for port forwarding. It has no separate login layer in v0.1; keep the port on a trusted LAN and do not expose it through manual port forwarding or the public Internet. Restrict access with the DSM firewall if needed.
+
+
+### In-place upgrades
+
+Install SynoThermal once through Package Center → Manual Install. For later releases, upload the newer `.spk` through Manual Install and let DSM perform an **upgrade**; do not uninstall the existing package first. The package identity remains `SynoThermal`, and every release must have a strictly higher `version` in `packaging/INFO`.
+
+DSM runs the old package's stop lifecycle, then the new `preupgrade`, `postinst`, and `postupgrade` hooks. If the package was running before the upgrade, DSM starts the new version afterward. SynoThermal's upgrade hooks validate the replacement and prepare writable directories without deleting existing state.
+
+Writable state lives outside the replaceable package target at `/var/packages/SynoThermal/var`:
+- `run/` — transient PID/runtime files
+- `log/` — service logs
+- `config/` — reserved for user configuration and fan policies
+- `data/` — reserved for persistent application data
+
+The old `postuninst` hook is also called during DSM upgrades, so it removes only the transient PID file and must never recursively delete the package `var` directory. New releases must preserve this separation. PWM and fan-control configuration is not yet implemented in v0.1.
 
 ## Collection intervals
 

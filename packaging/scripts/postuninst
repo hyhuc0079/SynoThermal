@@ -1,5 +1,5 @@
 #!/bin/sh
-# The single package-user service is stopped by start-stop-status before uninstall.
-# Clean up the package-owned service PID file.
+# DSM also calls this hook while upgrading the old package.
+# Remove only the transient PID file; never wipe the persistent var directory here.
 rm -f /var/packages/SynoThermal/var/run/server.pid 2>/dev/null || true
 exit 0

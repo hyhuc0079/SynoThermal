@@ -29,12 +29,12 @@ jobs:
       - name: Compile Python sources
         run: python -m py_compile src/*.py
 
-      - name: Run unit tests
+      - name: Run unit and integration tests as the runner user
         env:
           PYTHONPATH: src
         run: python -m unittest discover -s tests -v
 
-      - name: Validate lifecycle scripts
+      - name: Validate lifecycle scripts and DSM configuration
         run: |
           sh -n packaging/scripts/start-stop-status
           sh -n packaging/scripts/postinst
@@ -54,6 +54,11 @@ jobs:
           tar -xf dist/*.spk -C /tmp/synothermal-spk-check
           tar -tzf /tmp/synothermal-spk-check/package.tgz
           tar -tzf /tmp/synothermal-spk-check/package.tgz | grep -F "port_conf/SynoThermal.sc"
+          tar -tzf /tmp/synothermal-spk-check/package.tgz | grep -F "server.py"
+          if tar -tzf /tmp/synothermal-spk-check/package.tgz | grep -F "privileged_collector.py"; then
+            echo "A privileged collector must not be packaged." >&2
+            exit 1
+          fi
           tar -tf dist/*.spk | grep -Fx "conf/privilege"
           tar -tf dist/*.spk | grep -Fx "conf/resource"
 

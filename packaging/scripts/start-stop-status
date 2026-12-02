@@ -1,20 +1,13 @@
 #!/bin/sh
-# DSM 7 privilege split:
-# - this lifecycle script runs as root for start/stop/status (conf/privilege)
-# - the telemetry collector runs as root but has no network listener
-# - the HTTP dashboard is explicitly launched as the synothermal package user
+set -eu
 
 PKG_NAME="SynoThermal"
-PKG_USER="synothermal"
 PKG_DIR="/var/packages/${PKG_NAME}/target"
 VAR_DIR="/var/packages/${PKG_NAME}/var"
 RUN_DIR="${VAR_DIR}/run"
 LOG_DIR="${VAR_DIR}/log"
-COLLECTOR_PID_FILE="${RUN_DIR}/collector.pid"
-SERVER_PID_FILE="${RUN_DIR}/server.pid"
-STATE_FILE="${VAR_DIR}/telemetry.json"
-COLLECTOR_LOG="${LOG_DIR}/collector.log"
-SERVER_LOG="${LOG_DIR}/server.log"
+PID_FILE="${RUN_DIR}/server.pid"
+LOG_FILE="${LOG_DIR}/server.log"
 PORT="8765"
 
 find_python() {
@@ -29,10 +22,8 @@ find_python() {
 }
 
 is_running() {
-    pid_file=$1
-    expected_path=$2
-    [ -r "$pid_file" ] || return 1
-    pid=$(cat "$pid_file" 2>/dev/null)
+    [ -r "$PID_FILE" ] || return 1
+    pid=$(cat "$PID_FILE" 2>/dev/null)
     case "$pid" in
         ""|*[!0-9]*) return 1 ;;
     esac
@@ -40,32 +31,31 @@ is_running() {
     [ -r "/proc/$pid/cmdline" ] || return 1
     command_line=$(tr '\000' ' ' < "/proc/$pid/cmdline" 2>/dev/null)
     case "$command_line" in
-        *"$expected_path"*) return 0 ;;
+        *"$PKG_DIR/server.py"*) return 0 ;;
         *) return 1 ;;
     esac
 }
 
-stop_one() {
-    pid_file=$1
-    expected_path=$2
-    if ! is_running "$pid_file" "$expected_path"; then
-        rm -f "$pid_file"
+stop_service() {
+    if ! is_running; then
+        rm -f "$PID_FILE"
+        echo "SynoThermal is stopped."
         return 0
     fi
 
-    pid=$(cat "$pid_file")
+    pid=$(cat "$PID_FILE")
     kill -TERM "$pid" 2>/dev/null || true
     count=0
-    while is_running "$pid_file" "$expected_path" && [ "$count" -lt 20 ]; do
+    while is_running && [ "$count" -lt 15 ]; do
         sleep 1
         count=$((count + 1))
     done
-    if is_running "$pid_file" "$expected_path"; then
-        # Re-verify the PID command line before escalating to SIGKILL.
+    if is_running; then
+        # Re-check the PID command line before escalating.
         kill -KILL "$pid" 2>/dev/null || true
     fi
-    rm -f "$pid_file"
-    return 0
+    rm -f "$PID_FILE"
+    echo "SynoThermal stopped."
 }
 
 start_service() {
@@ -73,59 +63,40 @@ start_service() {
         echo "ERROR: Python 3 is required but was not found." >&2
         exit 1
     }
-    [ -r "$PKG_DIR/server.py" ] && [ -r "$PKG_DIR/privileged_collector.py" ] || {
-        echo "ERROR: package files are missing at $PKG_DIR." >&2
+    [ -r "$PKG_DIR/server.py" ] || {
+        echo "ERROR: server.py is missing at $PKG_DIR." >&2
         exit 1
     }
+
     mkdir -p "$RUN_DIR" "$LOG_DIR" || exit 1
-    chown "$PKG_USER:$PKG_USER" "$VAR_DIR" "$RUN_DIR" "$LOG_DIR" || exit 1
     chmod 750 "$VAR_DIR" "$RUN_DIR" "$LOG_DIR"
 
-    if ! is_running "$COLLECTOR_PID_FILE" "$PKG_DIR/privileged_collector.py"; then
-        rm -f "$COLLECTOR_PID_FILE"
-        umask 022
-        nohup "$python_bin" "$PKG_DIR/privileged_collector.py" \
-            --state-file "$STATE_FILE" \
-            >> "$COLLECTOR_LOG" 2>&1 </dev/null &
-        collector_pid=$!
-        echo "$collector_pid" > "$COLLECTOR_PID_FILE"
+    if is_running; then
+        echo "SynoThermal is already running."
+        return 0
     fi
+    rm -f "$PID_FILE"
 
-    if ! is_running "$SERVER_PID_FILE" "$PKG_DIR/server.py"; then
-        rm -f "$SERVER_PID_FILE"
-        command -v su >/dev/null 2>&1 || {
-            echo "ERROR: su is required to launch the unprivileged dashboard." >&2
-            stop_one "$COLLECTOR_PID_FILE" "$PKG_DIR/privileged_collector.py"
-            exit 1
-        }
-        server_command="umask 027; nohup \"$python_bin\" \"$PKG_DIR/server.py\" --host 0.0.0.0 --port \"$PORT\" --state-file \"$STATE_FILE\" >> \"$SERVER_LOG\" 2>&1 </dev/null & echo \$! > \"$SERVER_PID_FILE\""
-        su -s /bin/sh -c "$server_command" "$PKG_USER" || {
-            echo "ERROR: failed to launch dashboard as $PKG_USER." >&2
-            stop_one "$COLLECTOR_PID_FILE" "$PKG_DIR/privileged_collector.py"
-            exit 1
-        }
-    fi
+    umask 027
+    nohup "$python_bin" "$PKG_DIR/server.py" \
+        --host 0.0.0.0 --port "$PORT" \
+        >> "$LOG_FILE" 2>&1 </dev/null &
+    server_pid=$!
+    printf '%s\n' "$server_pid" > "$PID_FILE"
 
     sleep 2
-    if is_running "$COLLECTOR_PID_FILE" "$PKG_DIR/privileged_collector.py" \
-        && is_running "$SERVER_PID_FILE" "$PKG_DIR/server.py"; then
-        echo "SynoThermal started. Dashboard port $PORT; collector and dashboard are separate processes."
-        exit 0
+    if is_running; then
+        echo "SynoThermal started as the package user on TCP port $PORT."
+        return 0
     fi
 
-    echo "ERROR: SynoThermal failed to start. See $COLLECTOR_LOG and $SERVER_LOG." >&2
-    stop_one "$SERVER_PID_FILE" "$PKG_DIR/server.py"
-    stop_one "$COLLECTOR_PID_FILE" "$PKG_DIR/privileged_collector.py"
-    exit 1
+    echo "ERROR: SynoThermal failed to start. See $LOG_FILE." >&2
+    [ ! -r "$LOG_FILE" ] || tail -n 60 "$LOG_FILE" >&2
+    rm -f "$PID_FILE"
+    return 1
 }
 
-stop_service() {
-    stop_one "$SERVER_PID_FILE" "$PKG_DIR/server.py"
-    stop_one "$COLLECTOR_PID_FILE" "$PKG_DIR/privileged_collector.py"
-    echo "SynoThermal stopped."
-}
-
-case "$1" in
+case "${1:-}" in
     start)
         start_service
         ;;
@@ -133,17 +104,15 @@ case "$1" in
         stop_service
         ;;
     status)
-        if is_running "$COLLECTOR_PID_FILE" "$PKG_DIR/privileged_collector.py" \
-            && is_running "$SERVER_PID_FILE" "$PKG_DIR/server.py"; then
-            echo "SynoThermal is running (collector + unprivileged dashboard)."
+        if is_running; then
+            echo "SynoThermal is running as the package user."
             exit 0
         fi
-        echo "SynoThermal is stopped or partially running."
+        echo "SynoThermal is stopped."
         exit 3
         ;;
     log)
-        [ -r "$COLLECTOR_LOG" ] && tail -n 60 "$COLLECTOR_LOG"
-        [ -r "$SERVER_LOG" ] && tail -n 60 "$SERVER_LOG"
+        [ ! -r "$LOG_FILE" ] || tail -n 60 "$LOG_FILE"
         ;;
     *)
         echo "Usage: $0 {start|stop|status|log}"

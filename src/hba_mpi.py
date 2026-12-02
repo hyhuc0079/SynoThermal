@@ -86,7 +86,7 @@ def _read_controller(host_path, proc_name):
     if not os.path.exists(control_node):
         raise FileNotFoundError(control_node)
 
-    fd = os.open(control_node, os.O_RDWR)
+    fd = os.open(control_node, os.O_RDONLY)
     try:
         header, _ = _query(fd, ioc, 0)
         version = header[20]

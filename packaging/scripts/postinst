@@ -1,8 +1,6 @@
 #!/bin/sh
 set -eu
-mkdir -p /var/packages/SynoThermal/var/run
-mkdir -p /var/packages/SynoThermal/var/log
-chmod 750 /var/packages/SynoThermal/var
-chmod 750 /var/packages/SynoThermal/var/run
-chmod 750 /var/packages/SynoThermal/var/log
+VAR_DIR="/var/packages/SynoThermal/var"
+mkdir -p "$VAR_DIR/run" "$VAR_DIR/log"
+chmod 750 "$VAR_DIR" "$VAR_DIR/run" "$VAR_DIR/log"
 exit 0

@@ -4,19 +4,19 @@
 
 **Current release line: v0.1.0 — Read-only monitoring prototype**
 
-SynoThermal v0.1 turns the verified ds10 hardware-discovery work into a small DSM package: a privilege-separated collector service (a root-only read-only hardware helper with no network listener, plus an unprivileged dashboard), and a short in-memory telemetry history. It does not implement fan control.
+SynoThermal v0.1 turns the verified ds10 hardware-discovery work into a small DSM package. The complete collector and dashboard run as the dedicated, unprivileged `synothermal` package user. There is no root helper and no privilege escalation.
 
 ## v0.1 scope
 
 | Capability | v0.1 |
 |---|---|
-| CPU package / core temperatures (coretemp) | Included |
+| CPU package / core temperatures (coretemp) | Included when readable |
 | NCT6798 temperature channels | Included, with conservative validity labels |
-| NCT6798 fan tachometer RPM | Included |
-| NCT6798 PWM readback | Included, read-only |
-| SATA HDD / SSD model and temperature (synodisk --enum) | Included |
-| NVMe composite temperature (nvme smart-log) | Included |
-| LSI SAS2 HBA IOC temperature (MPI IO Unit Page 7) | Included for the validated interface |
+| NCT6798 fan tachometer RPM | Included when readable |
+| NCT6798 PWM readback | Included when readable; read-only |
+| SATA HDD / SSD model and temperature (synodisk --enum) | Included when permitted to the package user |
+| NVMe composite temperature (nvme smart-log) | Included when device access is permitted |
+| LSI SAS2 HBA IOC temperature (MPI IO Unit Page 7) | Best effort; may be unavailable if DSM restricts the MPT device node |
 | Temperature and fan-RPM trend charts | Included; in-memory history |
 | Fan curve editor / PWM write / control policies | Not included |
 | Condition builder / automatic fan control | Not included |
@@ -25,17 +25,20 @@ SynoThermal v0.1 turns the verified ds10 hardware-discovery work into a small DS
 
 ## DSM package
 
-A pure-Python .spk package is built by scripts/build-spk.sh.
+A pure-Python .spk package is built by `scripts/build-spk.sh`.
 
 Requirements:
 
 - DSM 7.0 or later
-- Python 3 runtime available on the NAS (python3)
-- synodisk for SATA disk telemetry
-- nvme-cli for NVMe telemetry
-- Root access to /dev/mpt2ctl or /dev/mpt3ctl for supported LSI MPI telemetry
+- Python 3 runtime available on the NAS (`python3`)
+- `synodisk` for SATA disk telemetry (optional source)
+- `nvme-cli` for NVMe telemetry (optional source)
 
-The first empirical target is DSM 7.4.1-90080 on the ds10 SA6400/x86_64 host. The package is marked noarch because it contains no native binary; individual hardware adapters report unavailable when their required interface is absent. The current MPI ioctl layout requires 64-bit userspace.
+No root execution or root development token is requested. DSM starts the complete service as the dedicated `synothermal` package user. Each hardware source is independently polled; if the package user cannot access a particular command or device node, that source reports its permission error while the rest of the dashboard remains available.
+
+The LSI MPI adapter only issues CONFIG PAGE HEADER and CONFIG PAGE READ CURRENT commands. It does not issue configuration writes, resets, or firmware operations. Access to `/dev/mpt2ctl` or `/dev/mpt3ctl` is not elevated by SynoThermal; on systems where DSM restricts the device node to root, HBA temperature will be unavailable in v0.1.
+
+The first empirical target is DSM 7.4.1-90080 on the ds10 SA6400/x86_64 host. The package is marked noarch because it contains no native binary. The current MPI ioctl layout requires 64-bit userspace.
 
 ### Build locally
 
@@ -46,7 +49,7 @@ sh -n packaging/scripts/start-stop-status
 sh scripts/build-spk.sh
 ~~~
 
-The output is written to dist/SynoThermal-0.1.0-0001-noarch.spk.
+The output is written to `dist/SynoThermal-0.1.0-0002-noarch.spk`.
 
 ### Install
 
@@ -72,12 +75,11 @@ No SMART self-test is run. The collector does not use smartctl as a temperature 
 
 ## Read-only safety boundary
 
-- No code path writes to /sys/class/hwmon/pwm*.
+- No code path writes to `/sys/class/hwmon/pwm*`.
 - No fan speed, PWM duty, BIOS setting, kernel module, or controller configuration is changed.
-- The HBA adapter opens the MPT control node to issue MPI read operations only; it does not issue a config-page write, reset, or firmware operation.
+- The HBA adapter requests read-only file access and issues MPI read operations only.
+- All package scripts and the HTTP service run as the `synothermal` package user; there is no root helper or root lifecycle action.
 - HTTP write methods return 405 Method Not Allowed.
-- The dashboard HTTP service runs as the dedicated synothermal package user. A separate root helper is limited to hardware reads and atomic JSON snapshot publication; it has no HTTP listener or control API.
-- The HBA helper opens the MPT control node to issue MPI read operations only; it does not issue a config-page write, reset, or firmware operation.
 - History is kept in memory for up to 15 minutes. No database is installed.
 
 Sensor readings are tagged as valid, unverified, suspect, unavailable, fault, or no_signal. A zero RPM value means there is no tachometer signal; it is not proof that a fan is physically stopped. The synodisk Slot ID is not used as a physical bay mapping.
@@ -96,13 +98,13 @@ There are no write endpoints.
 - web/ — static dashboard assets; no external CDN
 - packaging/ — DSM SPK metadata and lifecycle scripts
 - scripts/build-spk.sh — builds the installable package
-- tests/ — parser and collector unit tests
+- tests/ — parser, HTTP and package privilege tests
 - docs/hardware-discovery/ — empirical hardware baseline and sanitized raw evidence
 - .github/workflows/ — automated test and SPK artifact build
 
 ## Hardware discovery baseline
 
-See docs/hardware-discovery/2026-12-03-ds10-baseline.md for the tested interfaces, captured values, limitations, and source-specific cautions.
+See `docs/hardware-discovery/2026-12-03-ds10-baseline.md` for the tested interfaces, captured values, limitations, and source-specific cautions.
 
 ## License
 

@@ -7,14 +7,13 @@ ROOT = pathlib.Path(__file__).resolve().parents[1]
 
 
 class PackagePrivilegeTests(unittest.TestCase):
-    def test_package_and_lifecycle_run_without_root_privileges(self):
+    def test_service_runs_as_package_and_only_probe_hooks_run_as_root(self):
         config = json.loads((ROOT / "packaging" / "conf" / "privilege").read_text())
         self.assertEqual(config["defaults"]["run-as"], "package")
         self.assertEqual(config["username"], "synothermal")
         self.assertEqual(config["groupname"], "synothermal")
-        for action in config.get("ctrl-script", []):
-            self.assertEqual(action.get("run-as", "package"), "package")
-
+        actions = {item["action"]: item["run-as"] for item in config.get("ctrl-script", [])}
+        self.assertEqual(actions, {"postinst": "root", "postupgrade": "root", "postuninst": "root"})
     def test_no_privileged_collector_is_packaged_or_referenced(self):
         self.assertFalse((ROOT / "src" / "privileged_collector.py").exists())
         build_script = (ROOT / "scripts" / "build-spk.sh").read_text()

@@ -131,7 +131,8 @@ jobs:
               digest_match = re.search(r'^EXPECTED_PROBE_SHA256="([0-9a-f]{64})"$', script, re.MULTILINE)
               assert digest_match, "{} does not contain an embedded HBA probe digest".format(script_name)
               assert digest_match.group(1) == probe_sha256, "{} HBA probe digest mismatch".format(script_name)
-              assert "/var/packages/SynoThermal/privileged/hba_mpi_temp_probe.py" in script
+              assert 'PRIV_DIR="${PKG_BASE}/privileged"' in script
+              assert 'PROBE_TARGET="${PRIV_DIR}/hba_mpi_temp_probe.py"' in script
 
           print(f"SPK USTAR format, payload checksum and root-owned HBA probe digest verified: {actual}")
           PY

@@ -4,7 +4,7 @@
 
 **Current release line: v0.1.0 — Read-only monitoring prototype**
 
-SynoThermal v0.1 turns the verified ds10 hardware-discovery work into a small DSM package. The complete collector and dashboard run as the dedicated, unprivileged `synothermal` package user. There is no resident root helper or root daemon. On systems with ARC Control, narrowly scoped hardware queries can use ARC's administrator-controlled `spm-exec` package grant.
+SynoThermal v0.1 turns the verified ds10 hardware-discovery work into a small DSM package. The collector and dashboard run as the dedicated, unprivileged `synothermal` package user. There is no resident root daemon or root-running collector service. A single read-only HBA probe is installed as a hash-verified, root-owned file outside the replaceable package target; it is invoked only through ARC's administrator-controlled `spm-exec` grant.
 
 ## v0.1 scope
 
@@ -76,7 +76,7 @@ Writable state lives outside the replaceable package target at `/var/packages/Sy
 - `config/` — reserved for user configuration and fan policies
 - `data/` — reserved for persistent application data
 
-The old `postuninst` hook is also called during DSM upgrades, so it removes only the transient PID file and must never recursively delete the package `var` directory. New releases must preserve this separation. PWM and fan-control configuration is not yet implemented in v0.1.
+The old `postuninst` hook is also called during DSM upgrades, so it removes only the transient PID file and the dedicated root-owned HBA probe; it must never recursively delete the package `var` directory. The new `postinst` / `postupgrade` hooks then install the probe for the replacement version. PWM and fan-control configuration is not yet implemented in v0.1.
 
 ## Collection intervals
 
@@ -94,7 +94,7 @@ No SMART self-test is run. The collector does not use smartctl as a temperature 
 - No code path writes to `/sys/class/hwmon/pwm*`.
 - No fan speed, PWM duty, BIOS setting, kernel module, or controller configuration is changed.
 - The HBA probe opens the validated MPT control node for its ioctl transaction but issues MPI CONFIG PAGE HEADER and READ CURRENT only; it performs no page writes, reset, or firmware operation.
-- All package scripts and the HTTP service run as the `synothermal` package user. ARC's `spm-exec` grant is invoked only for the fixed hardware-query commands; there is no resident root helper or root lifecycle action.
+- The HTTP service and supervisor run as the `synothermal` package user. Root lifecycle hooks install one SHA-256-verified, read-only HBA probe outside `target`; no resident root daemon or root collector service is created. ARC's `spm-exec` grant is invoked only for fixed hardware-query commands.
 - HTTP write methods return 405 Method Not Allowed.
 - History is kept in memory for up to 15 minutes. No database is installed.
 

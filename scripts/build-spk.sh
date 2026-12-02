@@ -30,9 +30,18 @@ cp "$ROOT/web/"* "$PKG_ROOT/www/"
 chmod 755 "$SPK_DIR/scripts/"*
 chmod 755 "$PKG_ROOT/"*.py
 
-tar -czf "$SPK_DIR/package.tgz" -C "$PKG_ROOT" .
-tar -cf "$OUT" -C "$SPK_DIR" INFO package.tgz scripts conf LICENSE
+# DSM expects package payload integrity metadata in INFO for reliable
+# manual installation. Keep archive ownership consistent with packages
+# produced by Synology's package toolchain (root:root).
+tar --owner=0 --group=0 --numeric-owner -czf "$SPK_DIR/package.tgz" -C "$PKG_ROOT" .
+PACKAGE_MD5=$(md5sum "$SPK_DIR/package.tgz" | awk '{print $1}')
+EXTRACT_SIZE=$(du -sk "$PKG_ROOT" | awk '{print $1}')
+printf 'checksum="%s"\n' "$PACKAGE_MD5" >> "$SPK_DIR/INFO"
+printf 'extractsize="%s"\n' "$EXTRACT_SIZE" >> "$SPK_DIR/INFO"
+
+tar --owner=0 --group=0 --numeric-owner -cf "$OUT" -C "$SPK_DIR" INFO package.tgz scripts conf LICENSE
 
 echo "Built: $OUT"
 echo "Package version: $VERSION"
+echo "Package payload MD5: $PACKAGE_MD5"
 echo "Architecture: noarch (Python 3 runtime required)"

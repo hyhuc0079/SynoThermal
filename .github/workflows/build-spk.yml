@@ -51,10 +51,9 @@ jobs:
       - name: Build SPK
         run: sh scripts/build-spk.sh
 
-      - name: Validate SPK archive
+      - name: Validate SPK archive and DSM metadata
         run: |
           tar -tf dist/*.spk
-          tar -xOf dist/*.spk INFO
           mkdir -p /tmp/synothermal-spk-check
           tar -xf dist/*.spk -C /tmp/synothermal-spk-check
           tar -tzf /tmp/synothermal-spk-check/package.tgz
@@ -66,6 +65,34 @@ jobs:
           fi
           tar -tf dist/*.spk | grep -Fx "conf/privilege"
           tar -tf dist/*.spk | grep -Fx "conf/resource"
+          python - <<'PY'
+          import glob
+          import hashlib
+          import io
+          import re
+          import tarfile
+
+          spk_path = glob.glob("dist/*.spk")[0]
+          with tarfile.open(spk_path, "r:") as spk:
+              members = spk.getmembers()
+              names = {member.name for member in members}
+              required = {"INFO", "package.tgz", "scripts", "conf", "LICENSE"}
+              assert required.issubset(names), f"Missing SPK entries: {required - names}"
+              assert all(member.uid == 0 and member.gid == 0 for member in members), "SPK entries must be owned by root:root"
+              info = spk.extractfile("INFO").read().decode("utf-8")
+              payload = spk.extractfile("package.tgz").read()
+
+          match = re.search(r'^checksum="([0-9a-f]{32})"$', info, re.MULTILINE)
+          assert match, "INFO is missing a valid package.tgz MD5 checksum"
+          actual = hashlib.md5(payload).hexdigest()
+          assert match.group(1) == actual, f"INFO checksum mismatch: {match.group(1)} != {actual}"
+
+          with tarfile.open(fileobj=io.BytesIO(payload), mode="r:gz") as package:
+              assert "server.py" in {member.name.lstrip("./") for member in package.getmembers()}
+              assert all(member.uid == 0 and member.gid == 0 for member in package.getmembers()), "package.tgz entries must be owned by root:root"
+
+          print(f"SPK metadata and package.tgz checksum verified: {actual}")
+          PY
 
       - name: Upload DSM package
         uses: actions/upload-artifact@v4

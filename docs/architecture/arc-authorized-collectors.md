@@ -2,8 +2,10 @@
 
 ## Runtime model
 
-SynoThermal remains a normal DSM package. Its package privilege configuration stays at
-`run-as: package`, and `server.py` continues to run as the `synothermal` package user.
+SynoThermal remains a normal DSM package. Its default package privilege configuration stays at
+`run-as: package`, and `server.py`, the supervisor and `start-stop-status` run as the `synothermal`
+package user. Only the `postinst`, `postupgrade` and `postuninst` control hooks are explicitly
+configured as root for installation, integrity verification and cleanup of the static probe.
 There is no resident root daemon, sudoers rule, or privileged collector service. The DSM
 `postinst` / `postupgrade` lifecycle hooks install one SHA-256-verified, read-only HBA probe
 as a root-owned file outside the replaceable package target. A small supervisor runs as the

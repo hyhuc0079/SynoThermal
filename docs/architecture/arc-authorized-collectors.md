@@ -1,0 +1,70 @@
+# ARC-authorized hardware collectors
+
+## Runtime model
+
+SynoThermal remains a normal DSM package. Its package privilege configuration stays at
+`run-as: package`, and `server.py` continues to run as the `synothermal` package user.
+There is no resident root daemon, root installation script, sudoers rule, or privileged
+collector service. A small supervisor also runs as the package user and restarts the HTTP
+service after an unexpected exit.
+
+On the validated ds10 setup (DSM 7.4.1-90080-2 and ARC Control 5.0.47-0), an administrator
+enables the SynoThermal grant in **Arc Control → Apps & Permissions**. ARC records the
+package identity and UID in its own permissions file; the UID is assigned by DSM and must
+never be hard-coded by SynoThermal.
+
+The package uses the fixed ARC entry point:
+
+```text
+/var/packages/arc-control/target/app/bin/spm-exec
+```
+
+The application invokes it directly with an argument array (never through a shell):
+
+- NVMe: the root-owned system `nvme` executable, `smart-log`, and one enumerated
+  controller device such as `/dev/nvme0`.
+- HBA: the root-owned `/bin/python3` interpreter, isolated mode `-I`, and the
+  root-owned packaged probe at
+  `tools/hardware-audit/hba_mpi_temp_probe.py`.
+
+Before invoking the grant, SynoThermal verifies that the executable and its parent
+directories are root-owned and not group/world writable. The HBA probe is shipped inside
+the package payload; it is not downloaded to `/tmp` or loaded from a package-user-writable
+directory. The probe only reads MPI IO Unit Page 7 and does not issue page writes, resets,
+or firmware operations.
+
+## Sensor sources and cadence
+
+| Source | Method | Interval | Scope |
+| --- | --- | ---: | --- |
+| CPU / motherboard | Direct `/sys/class/hwmon` reads | 2 s | `coretemp`, `nct6798` and other discovered hwmon chips |
+| SATA disks | `/usr/syno/bin/synodisk --enum` | 60 s | Internal SATA SSD and front-panel SATA/SAS disks |
+| NVMe | ARC `spm-exec` + `nvme smart-log` | 15 s | Each enumerated `/dev/nvmeN` controller independently |
+| LSI HBA | ARC `spm-exec` + packaged MPI Page 7 probe | 15 s | Validated ds10 `host4` / `/dev/mpt2ctl` only |
+
+For NVMe, only the exact composite `temperature` field is used. Auxiliary
+`Temperature Sensor 1..8` values are not substituted. Zero, negative sentinel values
+(such as DSM's previously observed `-1.00 C`), and out-of-range values are rejected.
+Multiple controllers are polled independently so one failed device does not suppress
+another device's reading.
+
+The HBA probe is intentionally limited to the already validated ds10 topology:
+`/sys/class/scsi_host/host4` using `mpt2sas`, and `/dev/mpt2ctl`. Do not generalize
+this mapping to another host or HBA without a separate hardware validation.
+
+## Failure and freshness semantics
+
+Every temperature sensor and disk record carries `last_success_at`. Each source also
+exposes `last_success_at`, `last_attempt_at`, `status`, and an error message.
+
+- A successful device query refreshes its value and `last_success_at`.
+- If a query fails after a previous successful reading, the last value is retained and
+  marked `stale`; the previous successful timestamp is preserved.
+- If there has never been a successful reading, the device reports its specific failure
+  state, including `authorization_required` or `arc_missing` where identifiable.
+- A disappeared device remains visible as stale rather than silently disappearing.
+- NVMe and HBA pollers run independently from hwmon and synodisk. A timeout or missing
+  ARC grant cannot stop CPU, motherboard, fan, PWM, or SATA disk sampling.
+
+The web dashboard continues to use the existing read-only snapshot and history APIs.
+No PWM write path, fan-control strategy, or root-owned background service is introduced.

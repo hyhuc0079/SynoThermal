@@ -9,13 +9,14 @@ const STATUS_TEXT = {
   unavailable: "不可用", fault: "传感器故障", read_error: "读取失败",
   no_signal: "无转速信号", read_only: "只读", invalid: "无效",
   ok: "运行正常", partial: "部分可用", pending: "等待采集",
-  not_found: "未发现", error: "读取失败", stale: "数据暂时过期"
+  not_found: "未发现", error: "读取失败", stale: "数据暂时过期",
+  authorization_required: "需要 ARC 授权", arc_missing: "未检测到 ARC Control"
 };
 const SOURCE_NAMES = {
   hwmon: "hwmon / NCT6798",
   disks: "Synology synodisk",
-  nvme: "NVMe SMART",
-  hba: "LSI MPI Page 7"
+  nvme: "NVMe SMART · ARC spm-exec",
+  hba: "LSI MPI Page 7 · ARC spm-exec"
 };
 const COLORS = ["#218653", "#397fc1", "#bd741c", "#7b68b4", "#c34c52", "#4c9c9b"];
 
@@ -65,9 +66,9 @@ function fmt(value, digits = 1) {
 function statusLabel(status) { return STATUS_TEXT[status] || status || "未知"; }
 function statusClass(status) {
   if (status === "valid" || status === "ok") return "valid";
-  if (status === "unverified" || status === "partial" || status === "stale") return "unverified";
+  if (status === "unverified" || status === "partial" || status === "stale" || status === "authorization_required") return "unverified";
   if (status === "suspect" || status === "fault" || status === "error" || status === "read_error") return "fault";
-  if (status === "no_signal" || status === "unavailable" || status === "not_found") return "unavailable";
+  if (status === "no_signal" || status === "unavailable" || status === "not_found" || status === "arc_missing") return "unavailable";
   return "unavailable";
 }
 function tag(status) {
@@ -96,7 +97,7 @@ function tempText(sensor, digits = 1) {
 }
 function valueState(sensor) {
   if (!sensor || sensor.value == null) return "state-unavailable";
-  if (sensor.status === "unverified" || sensor.status === "suspect") return "state-warning";
+  if (["unverified", "suspect", "stale", "authorization_required"].includes(sensor.status)) return "state-warning";
   if (sensor.status !== "valid") return "state-unavailable";
   return "";
 }
@@ -165,7 +166,7 @@ function renderComponentNode(id, title, iconName, sensor, meta, statusText) {
     '<span class="node-name">' + esc(title) + '</span>' +
     '<strong class="node-value ' + state + '">' + esc(value) + '</strong>' +
     '<span class="node-meta">' + esc(meta || stateLine) + '</span>' +
-    (sensor && sensor.status === "unverified" ? '<span class="node-status">' + tag("unverified") + '</span>' : ''),
+    (sensor && ["unverified", "stale", "authorization_required", "arc_missing"].includes(sensor.status) ? '<span class="node-status">' + tag(sensor.status) + '</span>' : ''),
     "component-node");
 }
 function renderComponents(snapshot) {
@@ -183,7 +184,7 @@ function renderComponents(snapshot) {
 }
 
 function renderDiskCard(disk, iconName) {
-  const state = disk.status === "suspect" ? "state-warning" : (disk.temperature_c == null ? "state-unavailable" : "");
+  const state = ["suspect", "stale"].includes(disk.status) ? "state-warning" : (disk.temperature_c == null ? "state-unavailable" : "");
   return detailButton("disk", disk.path,
     '<span class="device-icon">' + icon(iconName || "disk") + '</span>' +
     '<span class="device-copy"><strong>' + esc(disk.model || disk.path) + '</strong><small>' + esc(disk.path) + ' · ' + esc(disk.capacity || "容量未知") + '</small></span>' +
@@ -193,7 +194,7 @@ function renderDiskCard(disk, iconName) {
 function renderNvmeCard(sensor) {
   return detailButton("sensor", sensor.id,
     '<span class="device-icon">' + icon("nvme") + '</span>' +
-    '<span class="device-copy"><strong>' + esc(sensor.detail || sensor.device || "NVMe Device") + '</strong><small>' + esc(sensor.device || "NVMe") + ' · ' + esc(sensor.channel || "Composite") + '</small></span>' +
+    '<span class="device-copy"><strong>' + esc(sensor.detail || sensor.device || "NVMe Device") + '</strong><small>' + esc(sensor.device || "NVMe") + ' · ' + esc(sensor.channel || "Composite") + ' · ' + esc(statusLabel(sensor.status)) + '</small></span>' +
     '<strong class="device-temp ' + valueState(sensor) + '">' + esc(tempText(sensor, 0)) + '</strong>',
     "device-card");
 }
@@ -201,7 +202,7 @@ function renderBay(disk, bay) {
   if (!disk) {
     return detailButton("bay", String(bay), '<span class="bay-number">' + String(bay).padStart(2, "0") + '</span>' + icon("disk") + '<span class="bay-temp">—</span>', "bay empty");
   }
-  const state = disk.status === "suspect" ? "warning" : "occupied";
+  const state = ["suspect", "stale"].includes(disk.status) ? "warning" : "occupied";
   return detailButton("disk", disk.path,
     '<span class="bay-number">' + String(bay).padStart(2, "0") + '</span>' + icon("disk") +
     '<span class="bay-temp">' + esc(diskTemp(disk)) + '</span><span class="bay-model">' + esc(disk.model || disk.path) + '</span>',
@@ -282,7 +283,7 @@ function renderSources(snapshot) {
     const state = source.status || "pending";
     return '<article class="source-item"><div class="source-name">' + esc(SOURCE_NAMES[key]) + '</div>' +
       '<div class="source-state">' + tag(state) + '</div>' +
-      (source.updated_at ? '<div class="source-error">更新：' + esc(new Date(source.updated_at).toLocaleTimeString()) + '</div>' : '') +
+      ((source.last_success_at || source.updated_at) ? '<div class="source-error">最近成功：' + esc(new Date(source.last_success_at || source.updated_at).toLocaleTimeString()) + '</div>' : '') +
       (source.error ? '<div class="source-error">' + esc(source.error) + '</div>' : '') +
       '</article>';
   }).join("");
@@ -456,7 +457,9 @@ function sensorDetail(sensor) {
     detailField("设备", sensor.device) +
     detailField("通道", sensor.channel) +
     detailField("原始值", sensor.raw_value == null ? "—" : sensor.raw_value) +
-    detailField("设备路径", sensor.device_path || sensor.detail || "—") + '</div>');
+    detailField("设备路径", sensor.device_path || sensor.detail || "—") +
+    detailField("最近成功", sensor.last_success_at ? new Date(sensor.last_success_at).toLocaleString() : "尚无成功采样") +
+    detailField("最近错误", sensor.last_error || sensor.error || "—") + '</div>');
 }
 function openDetails(type, id) {
   if (!lastSnapshot) return;
@@ -487,7 +490,8 @@ function openDetails(type, id) {
       const source = sourceStatus(snapshot, "hba");
       title = "LSI HBA"; subtitle = "LSI SAS2308 · 9207-8i";
       body = detailSection("Controller", '<div class="detail-grid">' + detailField("型号", "LSI 9207-8i") + detailField("芯片", "SAS2308") + detailField("PCI ID", "1000:0087") + detailField("采集方式", "MPI IO Unit Page 7") + '</div>') +
-        detailSection("Temperature", items.length ? items.map((sensor) => '<div class="detail-row"><span>' + esc(sensor.label) + '</span><strong>' + esc(tempText(sensor)) + '</strong></div>').join("") : '<div class="detail-callout warning">当前服务未取得 HBA 温度。' + esc(source.error || "采集数据不可用") + '</div>');
+        detailSection("Temperature", items.length ? items.map((sensor) => '<div class="detail-row"><span>' + esc(sensor.label) + '</span><strong>' + esc(tempText(sensor)) + ' · ' + esc(statusLabel(sensor.status)) + ' · 最近成功 ' + esc(sensor.last_success_at ? new Date(sensor.last_success_at).toLocaleTimeString() : "无") + '</strong></div>').join("") : '<div class="detail-callout warning">当前服务未取得 HBA 温度。' + esc(source.error || "采集数据不可用") + '</div>') +
+        (source.error ? '<div class="detail-callout warning">' + esc(source.error) + '</div>' : '');
     } else if (id === "storage") {
       const hottest = getHottestDisk(disks);
       title = "Storage"; subtitle = "所有已发现存储设备";
@@ -503,6 +507,8 @@ function openDetails(type, id) {
       detailField("设备路径", disk.path) + detailField("物理位置", placement) +
       detailField("型号", disk.model) + detailField("容量", disk.capacity) +
       detailField("温度", diskTemp(disk)) + detailField("状态", statusLabel(disk.status)) +
+      detailField("最近成功", disk.last_success_at ? new Date(disk.last_success_at).toLocaleString() : "尚无成功采样") +
+      detailField("最近错误", disk.last_error || "—") +
       detailField("synodisk Slot ID", disk.slot_id) + '</div>') +
       '<div class="detail-callout">物理位置来自主机布局配置，不使用 synodisk Slot ID 推断盘位。</div>';
   } else if (type === "sensor") {
@@ -580,9 +586,17 @@ async function refresh() {
     const snapshot = await responses[0].json();
     const history = await responses[1].json();
     lastSamples = history.samples || [];
-    renderSnapshot(snapshot);
-    renderCharts(snapshot, lastSamples);
+    try {
+      renderSnapshot(snapshot);
+      renderCharts(snapshot, lastSamples);
+    } catch (renderError) {
+      console.error("SynoThermal dashboard render failed:", renderError);
+      setText("server-status", "页面渲染异常");
+      $("server-status").className = "connection-status offline";
+      setText("updated-at", "API 数据已返回，请检查前端错误");
+    }
   } catch (error) {
+    console.error("SynoThermal API request failed:", error);
     setText("server-status", "连接失败");
     $("server-status").className = "connection-status offline";
     setText("updated-at", "无法读取数据");

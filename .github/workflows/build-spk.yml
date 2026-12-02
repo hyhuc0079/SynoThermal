@@ -59,6 +59,8 @@ jobs:
           tar -tzf /tmp/synothermal-spk-check/package.tgz
           tar -tzf /tmp/synothermal-spk-check/package.tgz | grep -F "port_conf/SynoThermal.sc"
           tar -tzf /tmp/synothermal-spk-check/package.tgz | grep -F "server.py"
+          tar -tzf /tmp/synothermal-spk-check/package.tgz | grep -F "supervisor.py"
+          tar -tzf /tmp/synothermal-spk-check/package.tgz | grep -Fx "tools/hardware-audit/hba_mpi_temp_probe.py"
           if tar -tzf /tmp/synothermal-spk-check/package.tgz | grep -F "privileged_collector.py"; then
             echo "A privileged collector must not be packaged." >&2
             exit 1
@@ -104,8 +106,16 @@ jobs:
               inner_members = package.getmembers()
               inner_names = [member.name for member in inner_members]
               assert "server.py" in inner_names
+              assert "supervisor.py" in inner_names
+              assert "tools/hardware-audit/hba_mpi_temp_probe.py" in inner_names
+              assert "privileged_collector.py" not in inner_names
               assert all(not name.startswith("./") for name in inner_names), "Payload paths must not start with ./"
               assert all(member.uid == 0 and member.gid == 0 for member in inner_members), "Payload entries must be root:root"
+              probe = package.getmember("tools/hardware-audit/hba_mpi_temp_probe.py")
+              assert probe.mode & 0o022 == 0, "Privileged HBA probe must not be group/world writable"
+              for directory_name in ("tools", "tools/hardware-audit"):
+                  directory = package.getmember(directory_name)
+                  assert directory.isdir() and directory.mode & 0o022 == 0
               assert_ustar(inner_bytes, inner_members, "package.tgz")
 
           print(f"SPK USTAR format, payload checksum and root ownership verified: {actual}")
@@ -114,7 +124,7 @@ jobs:
       - name: Upload DSM package
         uses: actions/upload-artifact@v4
         with:
-          name: SynoThermal-v0.1.0-SPK
+          name: SynoThermal-v0.1.0-0005-SPK
           path: dist/*.spk
           if-no-files-found: error
           retention-days: 30

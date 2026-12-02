@@ -14,7 +14,7 @@ trap 'rm -rf "$TMP"' EXIT HUP INT TERM
 
 SPK_DIR="$TMP/spk"
 PKG_ROOT="$TMP/package"
-mkdir -p "$SPK_DIR/scripts" "$SPK_DIR/conf" "$PKG_ROOT/www" "$PKG_ROOT/port_conf"
+mkdir -p "$SPK_DIR/scripts" "$SPK_DIR/conf" "$PKG_ROOT/www" "$PKG_ROOT/port_conf" "$PKG_ROOT/tools/hardware-audit"
 
 cp "$INFO_FILE" "$SPK_DIR/INFO"
 cp "$ROOT/packaging/conf/privilege" "$SPK_DIR/conf/privilege"
@@ -26,9 +26,12 @@ cp "$ROOT/packaging/scripts/postinst" "$SPK_DIR/scripts/postinst"
 cp "$ROOT/packaging/scripts/postuninst" "$SPK_DIR/scripts/postuninst"
 cp "$ROOT/src/"*.py "$PKG_ROOT/"
 cp "$ROOT/web/"* "$PKG_ROOT/www/"
+cp "$ROOT/tools/hardware-audit/hba_mpi_temp_probe.py" "$PKG_ROOT/tools/hardware-audit/"
 
 chmod 755 "$SPK_DIR/scripts/"*
 chmod 755 "$PKG_ROOT/"*.py
+chmod 755 "$PKG_ROOT/tools" "$PKG_ROOT/tools/hardware-audit"
+chmod 755 "$PKG_ROOT/tools/hardware-audit/hba_mpi_temp_probe.py"
 
 # Use relative top-level names (no "./" prefix) and POSIX USTAR headers.
 # Synology's package parser can reject GNU-format outer tar archives even

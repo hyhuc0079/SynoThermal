@@ -4,7 +4,7 @@
 
 **Current release line: v0.1.0 — Read-only monitoring prototype**
 
-SynoThermal v0.1 turns the verified ds10 hardware-discovery work into a small DSM package. The complete collector and dashboard run as the dedicated, unprivileged `synothermal` package user. There is no root helper and no privilege escalation.
+SynoThermal v0.1 turns the verified ds10 hardware-discovery work into a small DSM package. The complete collector and dashboard run as the dedicated, unprivileged `synothermal` package user. There is no resident root helper or root daemon. On systems with ARC Control, narrowly scoped hardware queries can use ARC's administrator-controlled `spm-exec` package grant.
 
 ## v0.1 scope
 
@@ -15,8 +15,8 @@ SynoThermal v0.1 turns the verified ds10 hardware-discovery work into a small DS
 | NCT6798 fan tachometer RPM | Included when readable |
 | NCT6798 PWM readback | Included when readable; read-only |
 | SATA HDD / SSD model and temperature (synodisk --enum) | Included when permitted to the package user |
-| NVMe composite temperature (nvme smart-log) | Included when device access is permitted |
-| LSI SAS2 HBA IOC temperature (MPI IO Unit Page 7) | Best effort; may be unavailable if DSM restricts the MPT device node |
+| NVMe composite temperature (nvme smart-log) | Included through ARC `spm-exec` after administrator authorization |
+| LSI SAS2 HBA IOC temperature (MPI IO Unit Page 7) | Included through ARC `spm-exec` after administrator authorization; validated on ds10 host4 |
 | Temperature and fan-RPM trend charts | Included; in-memory history |
 | Fan curve editor / PWM write / control policies | Not included |
 | Condition builder / automatic fan control | Not included |
@@ -33,10 +33,11 @@ Requirements:
 - Python 3 runtime available on the NAS (`python3`)
 - `synodisk` for SATA disk telemetry (optional source)
 - `nvme-cli` for NVMe telemetry (optional source)
+- ARC Control with the **SynoThermal** permission enabled in **Arc Control → Apps & Permissions** for NVMe and HBA telemetry (optional sources)
 
-No root execution or root development token is requested. DSM starts the complete service as the dedicated `synothermal` package user. Each hardware source is independently polled; if the package user cannot access a particular command or device node, that source reports its permission error while the rest of the dashboard remains available.
+DSM starts the complete service as the dedicated `synothermal` package user. ARC's package grant is used only for two fixed query paths: `nvme smart-log` against enumerated controller nodes, and the packaged ds10 HBA probe. Commands are passed as argument arrays without a shell; executable and probe paths must be root-owned and not group/world writable. If ARC is absent or authorization is disabled, the affected source reports `arc_missing` or `authorization_required`; hwmon and synodisk continue independently.
 
-The LSI MPI adapter only issues CONFIG PAGE HEADER and CONFIG PAGE READ CURRENT commands. It does not issue configuration writes, resets, or firmware operations. Access to `/dev/mpt2ctl` or `/dev/mpt3ctl` is not elevated by SynoThermal; on systems where DSM restricts the device node to root, HBA temperature will be unavailable in v0.1.
+The LSI MPI probe reads CONFIG PAGE HEADER and CONFIG PAGE READ CURRENT only. It does not issue configuration writes, resets, or firmware operations. The validated HBA scope is ds10 `host4` / `mpt2sas` / `/dev/mpt2ctl`; do not infer support for other controllers without separate validation.
 
 The first empirical target is DSM 7.4.1-90080 on the ds10 SA6400/x86_64 host. The package is marked noarch because it contains no native binary. The current MPI ioctl layout requires 64-bit userspace.
 
@@ -49,7 +50,7 @@ sh -n packaging/scripts/start-stop-status
 sh scripts/build-spk.sh
 ~~~
 
-The output is written to `dist/SynoThermal-0.1.0-0002-noarch.spk`.
+The output is written to `dist/SynoThermal-0.1.0-0005-noarch.spk`.
 
 ### Install
 
@@ -58,7 +59,7 @@ The output is written to `dist/SynoThermal-0.1.0-0002-noarch.spk`.
 3. Start SynoThermal from Package Center.
 4. Open http://NAS-IP:8765/.
 
-Installing or starting the package does not require a DSM reboot. The service can be stopped and started through Package Center.
+Installing or starting the package does not require a DSM reboot. The service can be stopped and started through Package Center. A small supervisor process also runs as `synothermal` and restarts the HTTP service if it exits unexpectedly; it does not run as root.
 
 The dashboard listens on TCP port 8765 on the NAS interfaces. DSM port-config registration marks this service as not eligible for port forwarding. It has no separate login layer in v0.1; keep the port on a trusted LAN and do not expose it through manual port forwarding or the public Internet. Restrict access with the DSM firewall if needed.
 
@@ -67,8 +68,8 @@ The dashboard listens on TCP port 8765 on the NAS interfaces. DSM port-config re
 | Source | Interval | Method |
 |---|---:|---|
 | hwmon / coretemp / NCT6798 | 2 seconds | Read sysfs attributes |
-| HBA | 15 seconds | MPI Config Page Header + Read Current |
-| NVMe | 15 seconds | nvme smart-log |
+| HBA | 15 seconds | ARC spm-exec + packaged MPI Page 7 probe |
+| NVMe | 15 seconds | ARC spm-exec + nvme smart-log, per controller |
 | SATA disks | 60 seconds | One synodisk --enum invocation |
 
 No SMART self-test is run. The collector does not use smartctl as a temperature fallback because standby/power-state behavior was not fully validated across the installed disks.
@@ -77,8 +78,8 @@ No SMART self-test is run. The collector does not use smartctl as a temperature 
 
 - No code path writes to `/sys/class/hwmon/pwm*`.
 - No fan speed, PWM duty, BIOS setting, kernel module, or controller configuration is changed.
-- The HBA adapter requests read-only file access and issues MPI read operations only.
-- All package scripts and the HTTP service run as the `synothermal` package user; there is no root helper or root lifecycle action.
+- The HBA probe opens the validated MPT control node for its ioctl transaction but issues MPI CONFIG PAGE HEADER and READ CURRENT only; it performs no page writes, reset, or firmware operation.
+- All package scripts and the HTTP service run as the `synothermal` package user. ARC's `spm-exec` grant is invoked only for the fixed hardware-query commands; there is no resident root helper or root lifecycle action.
 - HTTP write methods return 405 Method Not Allowed.
 - History is kept in memory for up to 15 minutes. No database is installed.
 
@@ -98,13 +99,14 @@ There are no write endpoints.
 - web/ — static dashboard assets; no external CDN
 - packaging/ — DSM SPK metadata and lifecycle scripts
 - scripts/build-spk.sh — builds the installable package
+- tools/hardware-audit/hba_mpi_temp_probe.py — root-owned, read-only MPI Page 7 probe invoked through ARC
 - tests/ — parser, HTTP and package privilege tests
 - docs/hardware-discovery/ — empirical hardware baseline and sanitized raw evidence
 - .github/workflows/ — automated test and SPK artifact build
 
 ## Hardware discovery baseline
 
-See `docs/hardware-discovery/2026-12-03-ds10-baseline.md` for the tested interfaces, captured values, limitations, and source-specific cautions.
+See `docs/hardware-discovery/2026-12-03-ds10-baseline.md` for the tested interfaces, captured values, limitations, and source-specific cautions. See `docs/architecture/arc-authorized-collectors.md` for the ARC authorization model, command boundary, polling behavior, and stale-data semantics.
 
 ## License
 

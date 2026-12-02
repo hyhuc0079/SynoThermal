@@ -1,5 +1,5 @@
 #!/bin/sh
-# The privileged collector is stopped by start-stop-status before uninstall.
-# The package-owned dashboard PID file is safe to clean up here.
+# The single package-user service is stopped by start-stop-status before uninstall.
+# Clean up the package-owned service PID file.
 rm -f /var/packages/SynoThermal/var/run/server.pid 2>/dev/null || true
 exit 0

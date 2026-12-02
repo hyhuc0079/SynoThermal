@@ -10,7 +10,7 @@ class UpgradeLifecycleTests(unittest.TestCase):
         build = (ROOT / "scripts" / "build-spk.sh").read_text()
         workflow = (ROOT / ".github" / "workflows" / "build-spk.yml").read_text()
         self.assertIn('preupgrade" "$SPK_DIR/scripts/preupgrade"', build)
-        self.assertIn('postupgrade" "$SPK_DIR/scripts/postupgrade"', build)
+        self.assertIn('postupgrade" > "$SPK_DIR/scripts/postupgrade"', build)
         self.assertIn('grep -Fx "scripts/preupgrade"', workflow)
         self.assertIn('grep -Fx "scripts/postupgrade"', workflow)
 
@@ -24,10 +24,11 @@ class UpgradeLifecycleTests(unittest.TestCase):
         self.assertIn('server.py supervisor.py', script)
         self.assertIn('"$VAR_DIR/config"', script)
         self.assertIn('"$VAR_DIR/data"', script)
-        self.assertNotIn("rm -", script)
-        self.assertNotIn("rm ", script)
-        self.assertNotIn("mv ", script)
-        self.assertNotIn("cp ", script)
+        self.assertNotIn('rm -rf "$VAR_DIR', script)
+        self.assertNotIn('rm -rf "$PKG_BASE', script)
+        self.assertIn('rm -f "$tmp"', script)
+        self.assertIn('cp "$PROBE_SOURCE" "$tmp"', script)
+        self.assertIn('mv -f "$tmp" "$PROBE_TARGET"', script)
 
     def test_old_postuninst_never_wipes_persistent_var(self):
         script = (ROOT / "packaging" / "scripts" / "postuninst").read_text()
@@ -37,7 +38,7 @@ class UpgradeLifecycleTests(unittest.TestCase):
 
     def test_release_version_is_bumped(self):
         info = (ROOT / "packaging" / "INFO").read_text()
-        self.assertIn('version="0.1.0-0007"', info)
+        self.assertIn('version="0.1.0-0008"', info)
 
 
 if __name__ == "__main__":

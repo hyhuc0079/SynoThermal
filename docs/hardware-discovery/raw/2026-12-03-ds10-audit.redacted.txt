@@ -1,0 +1,1280 @@
+SynoThermal Hardware Sensor Discovery
+Generated: Thu Dec  3 12:36:01 AM CST 2026
+Report: /volume14/dev_playgroud/SynoThermal-Hardware-Audit.txt
+Mode: READ-ONLY discovery; no module loading, PWM writes, SMART tests, or configuration changes.
+Run as root for the broadest visibility.
+
+
+================================================================
+1. SYSTEM / DSM IDENTITY
+================================================================
+
+$ uname -a
+Linux ds10 5.10.55+ #90080 SMP Wed Jul 22 00:25:35 CST 2026 x86_64 GNU/Linux synology_epyc7002_sa6400
+[exit_code=0]
+
+$ hostname
+ds10
+[exit_code=0]
+
+$ id
+uid=0(root) gid=0(root) groups=0(root),2(daemon),19(log)
+[exit_code=0]
+
+--- /etc.defaults/VERSION ---
+majorversion="7"
+minorversion="4"
+major="7"
+minor="4"
+micro="1"
+buildphase="GM"
+buildnumber="90080"
+smallfixnumber="0"
+nano="0"
+base="90080"
+productversion="7.4.1"
+os_name="DSM"
+builddate="2026/07/22"
+buildtime="01:35:10"
+
+--- /etc/VERSION ---
+majorversion="7"
+minorversion="4"
+major="7"
+minor="4"
+micro="1"
+buildphase="GM"
+buildnumber="90080"
+smallfixnumber="0"
+nano="0"
+base="90080"
+productversion="7.4.1"
+os_name="DSM"
+builddate="2026/07/22"
+buildtime="01:35:10"
+
+--- /proc/cmdline ---
+withefi sortnetif=[REDACTED] syno_hw_version=SA6400 console=ttyS0,115200n8 consoleblank=600 split_lock_detect=off netif_num=2 earlycon=uart8250,io,0x3f8,115200n8 mac=[REDACTED] mac=[REDACTED] sn=[REDACTED] modprobe.blacklist=evbug,cdc_ether pcie_aspm=off network.[REDACTED]=[REDACTED] fancontrol intel_idle rootwait nowatchdog HddHotplug=1 skip_vender_mac_interfaces=0,1,2,3,4,5,6,7 panic=5 vender_format_version=2 root=/dev/md0 syno_ttyS1=serial,0x2f8 syno_ttyS0=serial,0x3f8 mev=physical governor=schedutil
+
+CPU model (from /proc/cpuinfo):
+vendor_id	: GenuineIntel
+cpu family	: 6
+model		: 79
+model name	: Intel(R) Xeon(R) CPU E5-2650 v4 @ 2.20GHz
+stepping	: 1
+vendor_id	: GenuineIntel
+cpu family	: 6
+model		: 79
+
+
+================================================================
+2. AVAILABLE SENSOR / STORAGE COMMANDS
+================================================================
+sensors          /bin/sensors
+smartctl         /bin/smartctl
+nvme             /sbin/nvme
+sg_inq           NOT FOUND
+sg_ses           NOT FOUND
+sg_map           NOT FOUND
+lsscsi           NOT FOUND
+lspci            /bin/lspci
+dmidecode        /sbin/dmidecode
+synodisk         /usr/syno/bin/synodisk
+ipmitool         NOT FOUND
+decode-dimms     NOT FOUND
+i2cdetect        NOT FOUND
+python           /bin/python
+python3          /bin/python3
+timeout          /bin/timeout
+
+
+================================================================
+3. KERNEL MODULES / DRIVER VISIBILITY
+================================================================
+nvme_fc 45056 1 qla2xxx, Live 0xffffffffa1033000
+nvme_fabrics 24576 1 nvme_fc, Live 0xffffffffa102c000
+lm75 24576 0 - Live 0xffffffffa01ba000 (OE)
+nct6775 61440 0 - Live 0xffffffffa01ce000 (OE)
+hwmon_vid 16384 7 lm78,adm9240,adt7475,w83793,w83781d,dme1737,nct6775, Live 0xffffffffa0196000 (OE)
+mpt3sas 401408 36 - Live 0xffffffffa03a2000 (OE)
+i2c_i801 28672 0 - Live 0xffffffffa046a000 (OE)
+coretemp 16384 0 - Live 0xffffffffa0451000 (OE)
+i2c_smbus 16384 1 i2c_i801, Live 0xffffffffa0362000 (OE)
+check_signature 16384 1 i2c_i801, Live 0xffffffffa035b000 (OE)
+scsi_transport_sas 40960 1 mpt3sas, Live 0xffffffffa020f000 (OE)
+
+PCI devices (if lspci is available):
+
+$ /bin/lspci -nn
+00:00.0 Host bridge [0600]: Intel Corporation Xeon E7 v4/Xeon E5 v4/Xeon E3 v4/Xeon D DMI2 [8086:6f00] (rev 01)
+00:01.0 PCI bridge [0604]: Intel Corporation Xeon E7 v4/Xeon E5 v4/Xeon E3 v4/Xeon D PCI Express Root Port 1 [8086:6f02] (rev 01)
+00:01.1 PCI bridge [0604]: Intel Corporation Xeon E7 v4/Xeon E5 v4/Xeon E3 v4/Xeon D PCI Express Root Port 1 [8086:6f03] (rev 01)
+00:03.0 PCI bridge [0604]: Intel Corporation Xeon E7 v4/Xeon E5 v4/Xeon E3 v4/Xeon D PCI Express Root Port 3 [8086:6f08] (rev 01)
+00:03.2 PCI bridge [0604]: Intel Corporation Xeon E7 v4/Xeon E5 v4/Xeon E3 v4/Xeon D PCI Express Root Port 3 [8086:6f0a] (rev 01)
+00:05.0 System peripheral [0880]: Intel Corporation Xeon E7 v4/Xeon E5 v4/Xeon E3 v4/Xeon D Map/VTd_Misc/System Management [8086:6f28] (rev 01)
+00:05.1 System peripheral [0880]: Intel Corporation Xeon E7 v4/Xeon E5 v4/Xeon E3 v4/Xeon D IIO Hot Plug [8086:6f29] (rev 01)
+00:05.2 System peripheral [0880]: Intel Corporation Xeon E7 v4/Xeon E5 v4/Xeon E3 v4/Xeon D IIO RAS/Control Status/Global Errors [8086:6f2a] (rev 01)
+00:05.4 PIC [0800]: Intel Corporation Xeon E7 v4/Xeon E5 v4/Xeon E3 v4/Xeon D I/O APIC [8086:6f2c] (rev 01)
+00:11.0 Unassigned class [ff00]: Intel Corporation C610/X99 series chipset SPSR [8086:8d7c] (rev 05)
+00:11.4 SATA controller [0106]: Intel Corporation C610/X99 series chipset sSATA Controller [AHCI mode] [8086:8d62] (rev 05)
+00:14.0 USB controller [0c03]: Intel Corporation C610/X99 series chipset USB xHCI Host Controller [8086:8d31] (rev 05)
+00:1a.0 USB controller [0c03]: Intel Corporation C610/X99 series chipset USB Enhanced Host Controller #2 [8086:8d2d] (rev 05)
+00:1b.0 Audio device [0403]: Intel Corporation C610/X99 series chipset HD Audio Controller [8086:8d20] (rev 05)
+00:1c.0 PCI bridge [0604]: Intel Corporation C610/X99 series chipset PCI Express Root Port #1 [8086:8d10] (rev d5)
+00:1c.2 PCI bridge [0604]: Intel Corporation C610/X99 series chipset PCI Express Root Port #3 [8086:8d14] (rev d5)
+00:1c.3 PCI bridge [0604]: Intel Corporation C610/X99 series chipset PCI Express Root Port #4 [8086:8d16] (rev d5)
+00:1d.0 USB controller [0c03]: Intel Corporation C610/X99 series chipset USB Enhanced Host Controller #1 [8086:8d26] (rev 05)
+00:1f.0 ISA bridge [0601]: Intel Corporation C610/X99 series chipset LPC Controller [8086:8d44] (rev 05)
+00:1f.3 SMBus [0c05]: Intel Corporation C610/X99 series chipset SMBus Controller [8086:8d22] (rev 05)
+02:00.0 Non-Volatile memory controller [0108]: Intel Corporation NVMe Optane Memory Series [8086:2522]
+04:00.0 Serial Attached SCSI controller [0107]: Broadcom / LSI SAS2308 PCI-Express Fusion-MPT SAS-2 [1000:0087] (rev 05)
+05:00.0 PCI bridge [0604]: ASPEED Technology, Inc. AST1150 PCI-to-PCI Bridge [1a03:1150] (rev 03)
+06:00.0 VGA compatible controller [0300]: ASPEED Technology, Inc. ASPEED Graphics Family [1a03:2000] (rev 30)
+07:00.0 Ethernet controller [0200]: Realtek Semiconductor Co., Ltd. RTL8111/8168/8211/8411 PCI Express Gigabit Ethernet Controller [10ec:8168] (rev 15)
+08:00.0 Ethernet controller [0200]: Realtek Semiconductor Co., Ltd. RTL8111/8168/8211/8411 PCI Express Gigabit Ethernet Controller [10ec:8168] (rev 15)
+ff:0b.0 System peripheral [0880]: Intel Corporation Xeon E7 v4/Xeon E5 v4/Xeon E3 v4/Xeon D R3 QPI Link 0/1 [8086:6f81] (rev 01)
+ff:0b.1 Performance counters [1101]: Intel Corporation Xeon E7 v4/Xeon E5 v4/Xeon E3 v4/Xeon D R3 QPI Link 0/1 [8086:6f36] (rev 01)
+ff:0b.2 Performance counters [1101]: Intel Corporation Xeon E7 v4/Xeon E5 v4/Xeon E3 v4/Xeon D R3 QPI Link 0/1 [8086:6f37] (rev 01)
+ff:0b.3 System peripheral [0880]: Intel Corporation Xeon E7 v4/Xeon E5 v4/Xeon E3 v4/Xeon D R3 QPI Link Debug [8086:6f76] (rev 01)
+ff:0c.0 System peripheral [0880]: Intel Corporation Xeon E7 v4/Xeon E5 v4/Xeon E3 v4/Xeon D Caching Agent [8086:6fe0] (rev 01)
+ff:0c.1 System peripheral [0880]: Intel Corporation Xeon E7 v4/Xeon E5 v4/Xeon E3 v4/Xeon D Caching Agent [8086:6fe1] (rev 01)
+ff:0c.2 System peripheral [0880]: Intel Corporation Xeon E7 v4/Xeon E5 v4/Xeon E3 v4/Xeon D Caching Agent [8086:6fe2] (rev 01)
+ff:0c.3 System peripheral [0880]: Intel Corporation Xeon E7 v4/Xeon E5 v4/Xeon E3 v4/Xeon D Caching Agent [8086:6fe3] (rev 01)
+ff:0c.4 System peripheral [0880]: Intel Corporation Xeon E7 v4/Xeon E5 v4/Xeon E3 v4/Xeon D Caching Agent [8086:6fe4] (rev 01)
+ff:0c.5 System peripheral [0880]: Intel Corporation Xeon E7 v4/Xeon E5 v4/Xeon E3 v4/Xeon D Caching Agent [8086:6fe5] (rev 01)
+ff:0c.6 System peripheral [0880]: Intel Corporation Xeon E7 v4/Xeon E5 v4/Xeon E3 v4/Xeon D Caching Agent [8086:6fe6] (rev 01)
+ff:0c.7 System peripheral [0880]: Intel Corporation Xeon E7 v4/Xeon E5 v4/Xeon E3 v4/Xeon D Caching Agent [8086:6fe7] (rev 01)
+ff:0d.0 System peripheral [0880]: Intel Corporation Xeon E7 v4/Xeon E5 v4/Xeon E3 v4/Xeon D Caching Agent [8086:6fe8] (rev 01)
+ff:0d.1 System peripheral [0880]: Intel Corporation Xeon E7 v4/Xeon E5 v4/Xeon E3 v4/Xeon D Caching Agent [8086:6fe9] (rev 01)
+ff:0d.2 System peripheral [0880]: Intel Corporation Xeon E7 v4/Xeon E5 v4/Xeon E3 v4/Xeon D Caching Agent [8086:6fea] (rev 01)
+ff:0d.3 System peripheral [0880]: Intel Corporation Xeon E7 v4/Xeon E5 v4/Xeon E3 v4/Xeon D Caching Agent [8086:6feb] (rev 01)
+ff:0f.0 System peripheral [0880]: Intel Corporation Xeon E7 v4/Xeon E5 v4/Xeon E3 v4/Xeon D Caching Agent [8086:6ff8] (rev 01)
+ff:0f.1 System peripheral [0880]: Intel Corporation Xeon E7 v4/Xeon E5 v4/Xeon E3 v4/Xeon D Caching Agent [8086:6ff9] (rev 01)
+ff:0f.2 System peripheral [0880]: Intel Corporation Xeon E7 v4/Xeon E5 v4/Xeon E3 v4/Xeon D Caching Agent [8086:6ffa] (rev 01)
+ff:0f.3 System peripheral [0880]: Intel Corporation Xeon E7 v4/Xeon E5 v4/Xeon E3 v4/Xeon D Caching Agent [8086:6ffb] (rev 01)
+ff:0f.4 System peripheral [0880]: Intel Corporation Xeon E7 v4/Xeon E5 v4/Xeon E3 v4/Xeon D Caching Agent [8086:6ffc] (rev 01)
+ff:0f.5 System peripheral [0880]: Intel Corporation Xeon E7 v4/Xeon E5 v4/Xeon E3 v4/Xeon D Caching Agent [8086:6ffd] (rev 01)
+ff:0f.6 System peripheral [0880]: Intel Corporation Xeon E7 v4/Xeon E5 v4/Xeon E3 v4/Xeon D Caching Agent [8086:6ffe] (rev 01)
+ff:10.0 System peripheral [0880]: Intel Corporation Xeon E7 v4/Xeon E5 v4/Xeon E3 v4/Xeon D R2PCIe Agent [8086:6f1d] (rev 01)
+ff:10.1 Performance counters [1101]: Intel Corporation Xeon E7 v4/Xeon E5 v4/Xeon E3 v4/Xeon D R2PCIe Agent [8086:6f34] (rev 01)
+ff:10.5 System peripheral [0880]: Intel Corporation Xeon E7 v4/Xeon E5 v4/Xeon E3 v4/Xeon D Ubox [8086:6f1e] (rev 01)
+ff:10.6 Performance counters [1101]: Intel Corporation Xeon E7 v4/Xeon E5 v4/Xeon E3 v4/Xeon D Ubox [8086:6f7d] (rev 01)
+ff:10.7 System peripheral [0880]: Intel Corporation Xeon E7 v4/Xeon E5 v4/Xeon E3 v4/Xeon D Ubox [8086:6f1f] (rev 01)
+ff:12.0 System peripheral [0880]: Intel Corporation Xeon E7 v4/Xeon E5 v4/Xeon E3 v4/Xeon D Home Agent 0 [8086:6fa0] (rev 01)
+ff:12.1 Performance counters [1101]: Intel Corporation Xeon E7 v4/Xeon E5 v4/Xeon E3 v4/Xeon D Home Agent 0 [8086:6f30] (rev 01)
+ff:12.4 System peripheral [0880]: Intel Corporation Xeon E7 v4/Xeon E5 v4/Xeon E3 v4/Xeon D Home Agent 1 [8086:6f60] (rev 01)
+ff:12.5 Performance counters [1101]: Intel Corporation Xeon E7 v4/Xeon E5 v4/Xeon E3 v4/Xeon D Home Agent 1 [8086:6f38] (rev 01)
+ff:13.0 System peripheral [0880]: Intel Corporation Xeon E7 v4/Xeon E5 v4/Xeon E3 v4/Xeon D Memory Controller 0 - Target Address/Thermal/RAS [8086:6fa8] (rev 01)
+ff:13.1 System peripheral [0880]: Intel Corporation Xeon E7 v4/Xeon E5 v4/Xeon E3 v4/Xeon D Memory Controller 0 - Target Address/Thermal/RAS [8086:6f71] (rev 01)
+ff:13.2 System peripheral [0880]: Intel Corporation Xeon E7 v4/Xeon E5 v4/Xeon E3 v4/Xeon D Memory Controller 0 - Channel Target Address Decoder [8086:6faa] (rev 01)
+ff:13.3 System peripheral [0880]: Intel Corporation Xeon E7 v4/Xeon E5 v4/Xeon E3 v4/Xeon D Memory Controller 0 - Channel Target Address Decoder [8086:6fab] (rev 01)
+ff:13.6 System peripheral [0880]: Intel Corporation Xeon E7 v4/Xeon E5 v4/Xeon E3 v4/Xeon D DDRIO Channel 0/1 Broadcast [8086:6fae] (rev 01)
+ff:13.7 System peripheral [0880]: Intel Corporation Xeon E7 v4/Xeon E5 v4/Xeon E3 v4/Xeon D DDRIO Global Broadcast [8086:6faf] (rev 01)
+ff:14.0 System peripheral [0880]: Intel Corporation Xeon E7 v4/Xeon E5 v4/Xeon E3 v4/Xeon D Memory Controller 0 - Channel 0 Thermal Control [8086:6fb0] (rev 01)
+ff:14.1 System peripheral [0880]: Intel Corporation Xeon E7 v4/Xeon E5 v4/Xeon E3 v4/Xeon D Memory Controller 0 - Channel 1 Thermal Control [8086:6fb1] (rev 01)
+ff:14.2 System peripheral [0880]: Intel Corporation Xeon E7 v4/Xeon E5 v4/Xeon E3 v4/Xeon D Memory Controller 0 - Channel 0 Error [8086:6fb2] (rev 01)
+ff:14.3 System peripheral [0880]: Intel Corporation Xeon E7 v4/Xeon E5 v4/Xeon E3 v4/Xeon D Memory Controller 0 - Channel 1 Error [8086:6fb3] (rev 01)
+ff:14.4 System peripheral [0880]: Intel Corporation Xeon E7 v4/Xeon E5 v4/Xeon E3 v4/Xeon D DDRIO Channel 0/1 Interface [8086:6fbc] (rev 01)
+ff:14.5 System peripheral [0880]: Intel Corporation Xeon E7 v4/Xeon E5 v4/Xeon E3 v4/Xeon D DDRIO Channel 0/1 Interface [8086:6fbd] (rev 01)
+ff:14.6 System peripheral [0880]: Intel Corporation Xeon E7 v4/Xeon E5 v4/Xeon E3 v4/Xeon D DDRIO Channel 0/1 Interface [8086:6fbe] (rev 01)
+ff:14.7 System peripheral [0880]: Intel Corporation Xeon E7 v4/Xeon E5 v4/Xeon E3 v4/Xeon D DDRIO Channel 0/1 Interface [8086:6fbf] (rev 01)
+ff:16.0 System peripheral [0880]: Intel Corporation Xeon E7 v4/Xeon E5 v4/Xeon E3 v4/Xeon D Target Address/Thermal/RAS [8086:6f68] (rev 01)
+ff:16.1 System peripheral [0880]: Intel Corporation Xeon E7 v4/Xeon E5 v4/Xeon E3 v4/Xeon D Target Address/Thermal/RAS [8086:6f79] (rev 01)
+ff:16.2 System peripheral [0880]: Intel Corporation Xeon E7 v4/Xeon E5 v4/Xeon E3 v4/Xeon D Channel Target Address Decoder [8086:6f6a] (rev 01)
+ff:16.3 System peripheral [0880]: Intel Corporation Xeon E7 v4/Xeon E5 v4/Xeon E3 v4/Xeon D Channel Target Address Decoder [8086:6f6b] (rev 01)
+ff:16.6 System peripheral [0880]: Intel Corporation Xeon E7 v4/Xeon E5 v4/Xeon E3 v4/Xeon D DDRIO Channel 2/3 Broadcast [8086:6f6e] (rev 01)
+ff:16.7 System peripheral [0880]: Intel Corporation Xeon E7 v4/Xeon E5 v4/Xeon E3 v4/Xeon D DDRIO Global Broadcast [8086:6f6f] (rev 01)
+ff:17.0 System peripheral [0880]: Intel Corporation Xeon E7 v4/Xeon E5 v4/Xeon E3 v4/Xeon D Memory Controller 1 - Channel 0 Thermal Control [8086:6fd0] (rev 01)
+ff:17.1 System peripheral [0880]: Intel Corporation Xeon E7 v4/Xeon E5 v4/Xeon E3 v4/Xeon D Memory Controller 1 - Channel 1 Thermal Control [8086:6fd1] (rev 01)
+ff:17.2 System peripheral [0880]: Intel Corporation Xeon E7 v4/Xeon E5 v4/Xeon E3 v4/Xeon D Memory Controller 1 - Channel 0 Error [8086:6fd2] (rev 01)
+ff:17.3 System peripheral [0880]: Intel Corporation Xeon E7 v4/Xeon E5 v4/Xeon E3 v4/Xeon D Memory Controller 1 - Channel 1 Error [8086:6fd3] (rev 01)
+ff:17.4 System peripheral [0880]: Intel Corporation Xeon E7 v4/Xeon E5 v4/Xeon E3 v4/Xeon D DDRIO Channel 2/3 Interface [8086:6fb8] (rev 01)
+ff:17.5 System peripheral [0880]: Intel Corporation Xeon E7 v4/Xeon E5 v4/Xeon E3 v4/Xeon D DDRIO Channel 2/3 Interface [8086:6fb9] (rev 01)
+ff:17.6 System peripheral [0880]: Intel Corporation Xeon E7 v4/Xeon E5 v4/Xeon E3 v4/Xeon D DDRIO Channel 2/3 Interface [8086:6fba] (rev 01)
+ff:17.7 System peripheral [0880]: Intel Corporation Xeon E7 v4/Xeon E5 v4/Xeon E3 v4/Xeon D DDRIO Channel 2/3 Interface [8086:6fbb] (rev 01)
+ff:1e.0 System peripheral [0880]: Intel Corporation Xeon E7 v4/Xeon E5 v4/Xeon E3 v4/Xeon D Power Control Unit [8086:6f98] (rev 01)
+ff:1e.1 System peripheral [0880]: Intel Corporation Xeon E7 v4/Xeon E5 v4/Xeon E3 v4/Xeon D Power Control Unit [8086:6f99] (rev 01)
+ff:1e.2 System peripheral [0880]: Intel Corporation Xeon E7 v4/Xeon E5 v4/Xeon E3 v4/Xeon D Power Control Unit [8086:6f9a] (rev 01)
+ff:1e.3 System peripheral [0880]: Intel Corporation Xeon E7 v4/Xeon E5 v4/Xeon E3 v4/Xeon D Power Control Unit [8086:6fc0] (rev 01)
+ff:1e.4 System peripheral [0880]: Intel Corporation Xeon E7 v4/Xeon E5 v4/Xeon E3 v4/Xeon D Power Control Unit [8086:6f9c] (rev 01)
+ff:1f.0 System peripheral [0880]: Intel Corporation Xeon E7 v4/Xeon E5 v4/Xeon E3 v4/Xeon D Power Control Unit [8086:6f88] (rev 01)
+ff:1f.2 System peripheral [0880]: Intel Corporation Xeon E7 v4/Xeon E5 v4/Xeon E3 v4/Xeon D Power Control Unit [8086:6f8a] (rev 01)
+[exit_code=0]
+
+
+================================================================
+4. GENERIC HWMON: TEMPERATURE / FAN RPM / PWM
+================================================================
+
+[HWMON] path=/sys/class/hwmon/hwmon0 realpath=/sys/devices/platform/coretemp.0/hwmon/hwmon0 name=coretemp
+  command: cat /sys/class/hwmon/hwmon0/temp10_input
+  TEMP file=temp10_input label=Core 8 raw=29000 Celsius=29.000 max_raw=85000 crit_raw=95000
+  command: cat /sys/class/hwmon/hwmon0/temp11_input
+  TEMP file=temp11_input label=Core 9 raw=29000 Celsius=29.000 max_raw=85000 crit_raw=95000
+  command: cat /sys/class/hwmon/hwmon0/temp12_input
+  TEMP file=temp12_input label=Core 10 raw=28000 Celsius=28.000 max_raw=85000 crit_raw=95000
+  command: cat /sys/class/hwmon/hwmon0/temp13_input
+  TEMP file=temp13_input label=Core 11 raw=28000 Celsius=28.000 max_raw=85000 crit_raw=95000
+  command: cat /sys/class/hwmon/hwmon0/temp14_input
+  TEMP file=temp14_input label=Core 12 raw=29000 Celsius=29.000 max_raw=85000 crit_raw=95000
+  command: cat /sys/class/hwmon/hwmon0/temp15_input
+  TEMP file=temp15_input label=Core 13 raw=29000 Celsius=29.000 max_raw=85000 crit_raw=95000
+  command: cat /sys/class/hwmon/hwmon0/temp1_input
+  TEMP file=temp1_input label=Package id 0 raw=35000 Celsius=35.000 max_raw=85000 crit_raw=95000
+  command: cat /sys/class/hwmon/hwmon0/temp2_input
+  TEMP file=temp2_input label=Core 0 raw=29000 Celsius=29.000 max_raw=85000 crit_raw=95000
+  command: cat /sys/class/hwmon/hwmon0/temp3_input
+  TEMP file=temp3_input label=Core 1 raw=28000 Celsius=28.000 max_raw=85000 crit_raw=95000
+  command: cat /sys/class/hwmon/hwmon0/temp4_input
+  TEMP file=temp4_input label=Core 2 raw=29000 Celsius=29.000 max_raw=85000 crit_raw=95000
+  command: cat /sys/class/hwmon/hwmon0/temp5_input
+  TEMP file=temp5_input label=Core 3 raw=30000 Celsius=30.000 max_raw=85000 crit_raw=95000
+  command: cat /sys/class/hwmon/hwmon0/temp6_input
+  TEMP file=temp6_input label=Core 4 raw=29000 Celsius=29.000 max_raw=85000 crit_raw=95000
+  command: cat /sys/class/hwmon/hwmon0/temp7_input
+  TEMP file=temp7_input label=Core 5 raw=28000 Celsius=28.000 max_raw=85000 crit_raw=95000
+
+[HWMON] path=/sys/class/hwmon/hwmon1 realpath=/sys/devices/platform/nct6775.2592/hwmon/hwmon1 name=nct6798
+  command: cat /sys/class/hwmon/hwmon1/temp10_input
+  TEMP file=temp10_input label=PCH_CPU_TEMP raw=0 Celsius=0.000 max_raw=NA crit_raw=NA
+  command: cat /sys/class/hwmon/hwmon1/temp1_input
+  TEMP file=temp1_input label=SYSTIN raw=25000 Celsius=25.000 max_raw=80000 crit_raw=NA
+  command: cat /sys/class/hwmon/hwmon1/temp2_input
+  TEMP file=temp2_input label=CPUTIN raw=20000 Celsius=20.000 max_raw=80000 crit_raw=NA
+  command: cat /sys/class/hwmon/hwmon1/temp3_input
+  TEMP file=temp3_input label=AUXTIN0 raw=11500 Celsius=11.500 max_raw=NA crit_raw=NA
+  command: cat /sys/class/hwmon/hwmon1/temp4_input
+  TEMP file=temp4_input label=AUXTIN1 raw=108000 Celsius=108.000 max_raw=NA crit_raw=NA
+  command: cat /sys/class/hwmon/hwmon1/temp5_input
+  TEMP file=temp5_input label=AUXTIN2 raw=108000 Celsius=108.000 max_raw=NA crit_raw=NA
+  command: cat /sys/class/hwmon/hwmon1/temp6_input
+  TEMP file=temp6_input label=AUXTIN3 raw=12000 Celsius=12.000 max_raw=NA crit_raw=NA
+  command: cat /sys/class/hwmon/hwmon1/temp7_input
+  TEMP file=temp7_input label=PECI Agent 0 raw=34500 Celsius=34.500 max_raw=80000 crit_raw=95000
+  command: cat /sys/class/hwmon/hwmon1/temp8_input
+  TEMP file=temp8_input label=PCH_CHIP_CPU_MAX_TEMP raw=0 Celsius=0.000 max_raw=NA crit_raw=NA
+  command: cat /sys/class/hwmon/hwmon1/temp9_input
+  TEMP file=temp9_input label=PCH_CHIP_TEMP raw=0 Celsius=0.000 max_raw=NA crit_raw=NA
+  command: cat /sys/class/hwmon/hwmon1/fan1_input
+  FAN  file=fan1_input label=unlabelled RPM=0
+  command: cat /sys/class/hwmon/hwmon1/fan2_input
+  FAN  file=fan2_input label=unlabelled RPM=2303
+  command: cat /sys/class/hwmon/hwmon1/fan3_input
+  FAN  file=fan3_input label=unlabelled RPM=0
+  command: cat /sys/class/hwmon/hwmon1/fan4_input
+  FAN  file=fan4_input label=unlabelled RPM=0
+  command: cat /sys/class/hwmon/hwmon1/fan5_input
+  FAN  file=fan5_input label=unlabelled RPM=0
+  command: cat /sys/class/hwmon/hwmon1/fan7_input
+  FAN  file=fan7_input label=unlabelled RPM=0
+  command: cat /sys/class/hwmon/hwmon1/pwm1
+  PWM  file=pwm1 raw=153 enable=1
+  command: cat /sys/class/hwmon/hwmon1/pwm2
+  PWM  file=pwm2 raw=114 enable=1
+  command: cat /sys/class/hwmon/hwmon1/pwm3
+  PWM  file=pwm3 raw=153 enable=1
+  command: cat /sys/class/hwmon/hwmon1/pwm4
+  PWM  file=pwm4 raw=153 enable=1
+  command: cat /sys/class/hwmon/hwmon1/pwm5
+  PWM  file=pwm5 raw=153 enable=1
+  command: cat /sys/class/hwmon/hwmon1/pwm7
+  PWM  file=pwm7 raw=255 enable=0
+
+
+================================================================
+5. LINUX THERMAL ZONES
+================================================================
+No thermal zones found.
+
+
+================================================================
+6. SENSORS COMMAND OUTPUT
+================================================================
+
+$ /bin/sensors -A
+coretemp-isa-0000
+Package id 0:  +35.0°C  (high = +85.0°C, crit = +95.0°C)
+Core 0:        +29.0°C  (high = +85.0°C, crit = +95.0°C)
+Core 1:        +29.0°C  (high = +85.0°C, crit = +95.0°C)
+Core 2:        +29.0°C  (high = +85.0°C, crit = +95.0°C)
+Core 3:        +30.0°C  (high = +85.0°C, crit = +95.0°C)
+Core 4:        +29.0°C  (high = +85.0°C, crit = +95.0°C)
+Core 5:        +28.0°C  (high = +85.0°C, crit = +95.0°C)
+Core 8:        +29.0°C  (high = +85.0°C, crit = +95.0°C)
+Core 9:        +29.0°C  (high = +85.0°C, crit = +95.0°C)
+Core 10:       +29.0°C  (high = +85.0°C, crit = +95.0°C)
+Core 11:       +29.0°C  (high = +85.0°C, crit = +95.0°C)
+Core 12:       +29.0°C  (high = +85.0°C, crit = +95.0°C)
+Core 13:       +28.0°C  (high = +85.0°C, crit = +95.0°C)
+
+nct6798-isa-0a20
+in0:                     1.80 V  (min =  +0.00 V, max =  +1.74 V)  ALARM
+in1:                     1.02 V  (min =  +0.00 V, max =  +0.00 V)  ALARM
+in2:                     3.33 V  (min =  +0.00 V, max =  +0.00 V)  ALARM
+in3:                     3.31 V  (min =  +0.00 V, max =  +0.00 V)  ALARM
+in4:                     1.02 V  (min =  +0.00 V, max =  +0.00 V)  ALARM
+in5:                   168.00 mV (min =  +0.00 V, max =  +0.00 V)  ALARM
+in6:                   168.00 mV (min =  +0.00 V, max =  +0.00 V)  ALARM
+in7:                     3.33 V  (min =  +0.00 V, max =  +0.00 V)  ALARM
+in8:                     3.25 V  (min =  +0.00 V, max =  +0.00 V)  ALARM
+in9:                   528.00 mV (min =  +0.00 V, max =  +0.00 V)  ALARM
+in10:                  112.00 mV (min =  +0.00 V, max =  +0.00 V)  ALARM
+in11:                   88.00 mV (min =  +0.00 V, max =  +0.00 V)  ALARM
+in12:                    1.10 V  (min =  +0.00 V, max =  +0.00 V)  ALARM
+in13:                    1.22 V  (min =  +0.00 V, max =  +0.00 V)  ALARM
+in14:                    1.27 V  (min =  +0.00 V, max =  +0.00 V)  ALARM
+fan1:                     0 RPM  (min =    0 RPM)
+fan2:                  2303 RPM  (min =    0 RPM)
+fan3:                     0 RPM  (min =    0 RPM)
+fan4:                     0 RPM  (min =    0 RPM)
+fan5:                     0 RPM  (min =    0 RPM)
+fan7:                     0 RPM  (min =    0 RPM)
+SYSTIN:                 +25.0°C  (high = +80.0°C, hyst = +75.0°C)  sensor = thermistor
+CPUTIN:                 +20.0°C  (high = +80.0°C, hyst = +75.0°C)  sensor = CPU diode
+AUXTIN0:                +11.5°C    sensor = thermistor
+AUXTIN1:               +108.0°C    sensor = thermistor
+AUXTIN2:               +108.0°C    sensor = thermistor
+AUXTIN3:                +12.0°C    sensor = thermistor
+PECI Agent 0:           +34.5°C  (high = +80.0°C, hyst = +75.0°C)
+                                 (crit = +95.0°C)
+PCH_CHIP_CPU_MAX_TEMP:   +0.0°C  
+PCH_CHIP_TEMP:           +0.0°C  
+PCH_CPU_TEMP:            +0.0°C  
+pwm1:                       60%  (mode = pwm)  MANUAL CONTROL
+pwm2:                       45%  (mode = pwm)  MANUAL CONTROL
+pwm3:                       60%  (mode = pwm)  MANUAL CONTROL
+pwm4:                       60%  (mode = pwm)  MANUAL CONTROL
+pwm5:                       60%  (mode = pwm)  MANUAL CONTROL
+pwm7:                      100%  (mode = pwm)
+intrusion0:            ALARM
+intrusion1:            ALARM
+beep_enable:           disabled
+
+[exit_code=0]
+
+
+================================================================
+7. CPU / MAINBOARD / MEMORY INFORMATION
+================================================================
+DMI type 2=Baseboard, 4=Processor, 17=Memory Device. Serial/asset fields are redacted.
+# dmidecode 3.7
+Getting SMBIOS data from sysfs.
+SMBIOS 3.0.0 present.
+
+Handle 0x0002, DMI type 2, 15 bytes
+Base Board Information
+	Manufacturer: HUANANZHI
+	Product Name: X99-CH8
+	Version: V6.0
+	Serial Number: [REDACTED]
+	Asset Tag: [REDACTED]
+	Features:
+		Board is a hosting board
+		Board is replaceable
+	Location In Chassis: Default string
+	Chassis Handle: 0x0003
+	Type: Motherboard
+	Contained Object Handles: 0
+
+Handle 0x0058, DMI type 17, 40 bytes
+Memory Device
+	Array Handle: 0x0056
+	Error Information Handle: Not Provided
+	Total Width: 72 bits
+	Data Width: 72 bits
+	Size: 8 GB
+	Form Factor: DIMM
+	Set: None
+	Locator: DIMM_A1
+	Bank Locator: NODE 1
+	Type: DDR4
+	Type Detail: Synchronous
+	Speed: 2133 MT/s
+	Manufacturer: Undefined
+	Serial Number: [REDACTED]
+	Asset Tag: [REDACTED]
+	Part Number: CMD16GX4M2B3000C15  
+	Rank: 1
+	Configured Memory Speed: 2133 MT/s
+	Minimum Voltage: 1.14 V
+	Maximum Voltage: 1.26 V
+	Configured Voltage: 0.003 V
+
+Handle 0x005A, DMI type 17, 40 bytes
+Memory Device
+	Array Handle: 0x0056
+	Error Information Handle: Not Provided
+	Total Width: Unknown
+	Data Width: Unknown
+	Size: No Module Installed
+	Form Factor: Unknown
+	Set: None
+	Locator: NO DIMM
+	Bank Locator: NO DIMM
+	Type: Unknown
+	Type Detail: Unknown
+
+Handle 0x005B, DMI type 17, 40 bytes
+Memory Device
+	Array Handle: 0x0056
+	Error Information Handle: Not Provided
+	Total Width: Unknown
+	Data Width: Unknown
+	Size: No Module Installed
+	Form Factor: Unknown
+	Set: None
+	Locator: NO DIMM
+	Bank Locator: NO DIMM
+	Type: Unknown
+	Type Detail: Unknown
+
+Handle 0x005C, DMI type 17, 40 bytes
+Memory Device
+	Array Handle: 0x0056
+	Error Information Handle: Not Provided
+	Total Width: Unknown
+	Data Width: Unknown
+	Size: No Module Installed
+	Form Factor: Unknown
+	Set: None
+	Locator: NO DIMM
+	Bank Locator: NO DIMM
+	Type: Unknown
+	Type Detail: Unknown
+
+Handle 0x005F, DMI type 17, 40 bytes
+Memory Device
+	Array Handle: 0x005D
+	Error Information Handle: Not Provided
+	Total Width: 72 bits
+	Data Width: 72 bits
+	Size: 8 GB
+	Form Factor: DIMM
+	Set: None
+	Locator: DIMM_C1
+	Bank Locator: NODE 2
+	Type: DDR4
+	Type Detail: Synchronous
+	Speed: 2133 MT/s
+	Manufacturer: Undefined
+	Serial Number: [REDACTED]
+	Asset Tag: [REDACTED]
+	Part Number: CMD16GX4M2B3000C15  
+	Rank: 1
+	Configured Memory Speed: 2133 MT/s
+	Minimum Voltage: 1.14 V
+	Maximum Voltage: 1.26 V
+	Configured Voltage: 0.003 V
+
+Handle 0x0061, DMI type 17, 40 bytes
+Memory Device
+	Array Handle: 0x005D
+	Error Information Handle: Not Provided
+	Total Width: Unknown
+	Data Width: Unknown
+	Size: No Module Installed
+	Form Factor: Unknown
+	Set: None
+	Locator: NO DIMM
+	Bank Locator: NO DIMM
+	Type: Unknown
+	Type Detail: Unknown
+
+Handle 0x0062, DMI type 17, 40 bytes
+Memory Device
+	Array Handle: 0x005D
+	Error Information Handle: Not Provided
+	Total Width: Unknown
+	Data Width: Unknown
+	Size: No Module Installed
+	Form Factor: Unknown
+	Set: None
+	Locator: NO DIMM
+	Bank Locator: NO DIMM
+	Type: Unknown
+	Type Detail: Unknown
+
+Handle 0x0063, DMI type 17, 40 bytes
+Memory Device
+	Array Handle: 0x005D
+	Error Information Handle: Not Provided
+	Total Width: Unknown
+	Data Width: Unknown
+	Size: No Module Installed
+	Form Factor: Unknown
+	Set: None
+	Locator: NO DIMM
+	Bank Locator: NO DIMM
+	Type: Unknown
+	Type Detail: Unknown
+
+Handle 0x0067, DMI type 4, 48 bytes
+Processor Information
+	Socket Designation: SOCKET 0
+	Type: Central Processor
+	Family: Xeon
+	Manufacturer: Intel
+	ID: F1 06 04 00 FF FB EB BF
+	Signature: Type 0, Family 6, Model 79, Stepping 1
+	Flags:
+		FPU (Floating-point unit on-chip)
+		VME (Virtual mode extension)
+		DE (Debugging extension)
+		PSE (Page size extension)
+		TSC (Time stamp counter)
+		MSR (Model specific registers)
+		PAE (Physical address extension)
+		MCE (Machine check exception)
+		CX8 (CMPXCHG8 instruction supported)
+		APIC (On-chip APIC hardware supported)
+		SEP (Fast system call)
+		MTRR (Memory type range registers)
+		PGE (Page global enable)
+		MCA (Machine check architecture)
+		CMOV (Conditional move instruction supported)
+		PAT (Page attribute table)
+		PSE-36 (36-bit page size extension)
+		CLFSH (CLFLUSH instruction supported)
+		DS (Debug store)
+		ACPI (ACPI supported)
+		MMX (MMX technology supported)
+		FXSR (FXSAVE and FXSTOR instructions supported)
+		SSE (Streaming SIMD extensions)
+		SSE2 (Streaming SIMD extensions 2)
+		SS (Self-snoop)
+		HTT (Multi-threading)
+		TM (Thermal monitor supported)
+		PBE (Pending break enabled)
+	Version: Intel(R) Xeon(R) CPU E5-2650 v4 @ 2.20GHz
+	Voltage: 0.2 V
+	External Clock: 100 MHz
+	Max Speed: 4000 MHz
+	Current Speed: 2200 MHz
+	Status: Populated, Enabled
+	Upgrade: Socket LGA2011-3
+	L1 Cache Handle: 0x0064
+	L2 Cache Handle: 0x0065
+	L3 Cache Handle: 0x0066
+	Serial Number: [REDACTED]
+	Asset Tag: [REDACTED]
+	Part Number: Not Specified
+	Core Count: 12
+	Core Enabled: 12
+	Thread Count: 24
+	Characteristics:
+		64-bit capable
+		Multi-Core
+		Hardware Thread
+		Execute Protection
+		Enhanced Virtualization
+		Power/Performance Control
+[exit_code=0]
+
+I2C adapter list (list only; no bus scan):
+/sys/class/i2c-dev/i2c-0 name=SMBus I801 adapter at 0580
+
+I2C device names (if exposed by kernel):
+/sys/bus/i2c/devices/i2c-0 name=SMBus I801 adapter at 0580
+decode-dimms not found. DIMM temperature is not assumed to be available merely because SPD data exists.
+ipmitool not found; no IPMI sensor query performed.
+
+
+================================================================
+8. STORAGE DEVICE INVENTORY / DSM DISK MAPPING
+================================================================
+
+$ /usr/syno/bin/synodisk --enum
+************ Disk Info ***************
+>> Disk id: 25
+>> Slot id: -1
+>> Disk path: /dev/sata1
+>> Disk model: SSDSC2KB240G8
+>> Total capacity: 223.57 GB
+>> Tempeture: 29 C
+************ Disk Info ***************
+>> Disk id: 11
+>> Slot id: -1
+>> Disk path: /dev/sata10
+>> Disk model: ST16000NM001G-2KK103
+>> Total capacity: 14902.00 GB
+>> Tempeture: 39 C
+************ Disk Info ***************
+>> Disk id: 12
+>> Slot id: -1
+>> Disk path: /dev/sata11
+>> Disk model: HUS724040ALE641
+>> Total capacity: 3726.02 GB
+>> Tempeture: 41 C
+************ Disk Info ***************
+>> Disk id: 13
+>> Slot id: -1
+>> Disk path: /dev/sata12
+>> Disk model: HDWD130
+>> Total capacity: 2794.52 GB
+>> Tempeture: 36 C
+************ Disk Info ***************
+>> Disk id: 14
+>> Slot id: -1
+>> Disk path: /dev/sata13
+>> Disk model: HDWD130
+>> Total capacity: 2794.52 GB
+>> Tempeture: 37 C
+************ Disk Info ***************
+>> Disk id: 15
+>> Slot id: -1
+>> Disk path: /dev/sata14
+>> Disk model: HDWD130
+>> Total capacity: 2794.52 GB
+>> Tempeture: 37 C
+************ Disk Info ***************
+>> Disk id: 1
+>> Slot id: -1
+>> Disk path: /dev/sata2
+>> Disk model: WD20EFRX-68EUZN0
+>> Total capacity: 1863.02 GB
+>> Tempeture: 35 C
+************ Disk Info ***************
+>> Disk id: 2
+>> Slot id: -1
+>> Disk path: /dev/sata3
+>> Disk model: WD20EFRX-68EUZN0
+>> Total capacity: 1863.02 GB
+>> Tempeture: 36 C
+************ Disk Info ***************
+>> Disk id: 5
+>> Slot id: -1
+>> Disk path: /dev/sata4
+>> Disk model: WD20EFRX-68EUZN0
+>> Total capacity: 1863.02 GB
+>> Tempeture: 36 C
+************ Disk Info ***************
+>> Disk id: 6
+>> Slot id: -1
+>> Disk path: /dev/sata5
+>> Disk model: HUS722T2TALA604
+>> Total capacity: 1863.02 GB
+>> Tempeture: 37 C
+************ Disk Info ***************
+>> Disk id: 7
+>> Slot id: -1
+>> Disk path: /dev/sata6
+>> Disk model: WD20EFRX-68EUZN0
+>> Total capacity: 1863.02 GB
+>> Tempeture: 37 C
+************ Disk Info ***************
+>> Disk id: 8
+>> Slot id: -1
+>> Disk path: /dev/sata7
+>> Disk model: HUS722T2TALA604
+>> Total capacity: 1863.02 GB
+>> Tempeture: 36 C
+************ Disk Info ***************
+>> Disk id: 9
+>> Slot id: -1
+>> Disk path: /dev/sata8
+>> Disk model: WDC  WUH721818ALE6L4
+>> Total capacity: 16764.00 GB
+>> Tempeture: 39 C
+************ Disk Info ***************
+>> Disk id: 10
+>> Slot id: -1
+>> Disk path: /dev/sata9
+>> Disk model: HDWD130
+>> Total capacity: 2794.52 GB
+>> Tempeture: 39 C
+[exit_code=0]
+
+Device nodes (whole-disk names only where possible):
+/dev/sata1 -> /dev/sata1
+/dev/sata10 -> /dev/sata10
+/dev/sata11 -> /dev/sata11
+/dev/sata12 -> /dev/sata12
+/dev/sata13 -> /dev/sata13
+/dev/sata14 -> /dev/sata14
+/dev/sata2 -> /dev/sata2
+/dev/sata3 -> /dev/sata3
+/dev/sata4 -> /dev/sata4
+/dev/sata5 -> /dev/sata5
+/dev/sata6 -> /dev/sata6
+/dev/sata7 -> /dev/sata7
+/dev/sata8 -> /dev/sata8
+/dev/sata9 -> /dev/sata9
+/dev/nvme0n1 -> /dev/nvme0n1
+
+SMART temperature attributes for DSM /dev/sataN devices. -n standby asks smartctl not to wake ATA disks in standby.
+\n### /dev/sata1
+
+$ /bin/smartctl -n standby -A -d sat /dev/sata1
+smartctl 6.5 (build date Sep 26 2022) [x86_64-linux-5.10.55+] (local build)
+Copyright (C) 2002-16, Bruce Allen, Christian Franke, www.smartmontools.org
+
+=== START OF READ SMART DATA SECTION ===
+SMART Attributes Data Structure revision number: 1
+Vendor Specific SMART Attributes with Thresholds:
+ID# ATTRIBUTE_NAME                                                   FLAG     VALUE WORST THRESH TYPE      UPDATED  WHEN_FAILED RAW_VALUE
+  5 Reallocated_Sector_Ct                                            0x0032   100   100   000    Old_age   Always       -       0
+  9 Power_On_Hours                                                   0x0032   100   100   000    Old_age   Always       -       17752
+ 12 Power_Cycle_Count                                                0x0032   100   100   000    Old_age   Always       -       169
+170 Available_Reservd_Space                                          0x0033   100   100   010    Pre-fail  Always       -       0
+171 Program_Fail_Count                                               0x0032   100   100   000    Old_age   Always       -       0
+172 Erase_Fail_Count                                                 0x0032   100   100   000    Old_age   Always       -       0
+174 Unsafe_Shutdown_Count                                            0x0032   100   100   000    Old_age   Always       -       98
+175 Power_Loss_Cap_Test                                              0x0033   100   100   010    Pre-fail  Always       -       2674 (169 65535)
+183 SATA_Downshift_Count                                             0x0032   100   100   000    Old_age   Always       -       0
+184 End-to-End_Error_Count                                           0x0033   100   100   090    Pre-fail  Always       -       0
+187 Uncorrectable_Error_Cnt                                          0x0032   100   100   000    Old_age   Always       -       0
+190 Drive_Temperature                                                0x0022   071   070   000    Old_age   Always       -       29 (Min/Max 17/30)
+192 Unsafe_Shutdown_Count                                            0x0032   100   100   000    Old_age   Always       -       98
+194 Temperature_Celsius                                              0x0022   100   100   000    Old_age   Always       -       29
+197 Pending_Sector_Count                                             0x0012   100   100   000    Old_age   Always       -       0
+199 CRC_Error_Count                                                  0x003e   100   100   000    Old_age   Always       -       0
+225 Host_Writes_32MiB                                                0x0032   100   100   000    Old_age   Always       -       95601
+226 Workld_Media_Wear_Indic                                          0x0032   100   100   000    Old_age   Always       -       204
+227 Workld_Host_Reads_Perc                                           0x0032   100   100   000    Old_age   Always       -       29
+228 Workload_Minutes                                                 0x0032   100   100   000    Old_age   Always       -       1064262
+232 Available_Reservd_Space                                          0x0033   100   100   010    Pre-fail  Always       -       0
+233 Media_Wearout_Indicator                                          0x0032   100   100   000    Old_age   Always       -       0
+234 Thermal_Throttle_Status                                          0x0032   100   100   000    Old_age   Always       -       0/0
+235 Power_Loss_Cap_Test                                              0x0033   100   100   010    Pre-fail  Always       -       2674 (169 65535)
+241 Host_Writes_32MiB                                                0x0032   100   100   000    Old_age   Always       -       95601
+242 Host_Reads_32MiB                                                 0x0032   100   100   000    Old_age   Always       -       42103
+243 NAND_Writes_32MiB                                                0x0032   100   100   000    Old_age   Always       -       211971
+
+[exit_code=0]
+\n### /dev/sata10
+
+$ /bin/smartctl -n standby -A -d sat /dev/sata10
+smartctl 6.5 (build date Sep 26 2022) [x86_64-linux-5.10.55+] (local build)
+Copyright (C) 2002-16, Bruce Allen, Christian Franke, www.smartmontools.org
+
+=== START OF READ SMART DATA SECTION ===
+SMART Attributes Data Structure revision number: 10
+Vendor Specific SMART Attributes with Thresholds:
+ID# ATTRIBUTE_NAME                                                   FLAG     VALUE WORST THRESH TYPE      UPDATED  WHEN_FAILED RAW_VALUE
+  1 Raw_Read_Error_Rate                                              0x000f   080   064   044    Pre-fail  Always       -       100168306
+  3 Spin_Up_Time                                                     0x0003   092   090   000    Pre-fail  Always       -       0
+  4 Start/Stop_Count                                                 0x0032   100   100   020    Old_age   Always       -       531
+  5 Retired_Sectors_Count                                            0x0033   100   100   010    Pre-fail  Always       -       0
+  7 Seek_Error_Rate                                                  0x000f   082   060   045    Pre-fail  Always       -       163018725
+  9 Power_On_Time                                                    0x0032   070   070   000    Old_age   Always       -       27029
+ 10 Spin_Retry_Count                                                 0x0013   100   100   097    Pre-fail  Always       -       0
+ 12 Drive_Power_Cycle_Count                                          0x0032   100   100   020    Old_age   Always       -       482
+ 18 Self_Test_Error_Rate                                             0x000b   100   100   050    Pre-fail  Always       -       0
+187 Reported_Uncorrectables                                          0x0032   100   100   000    Old_age   Always       -       0
+188 Connamd_Timeouts                                                 0x0032   100   100   000    Old_age   Always       -       0
+190 Airflow_Temperature                                              0x0022   060   040   040    Old_age   Always   In_the_past 40 (Min/Max 27/40)
+192 Emergency_Retract_Count                                          0x0032   100   100   000    Old_age   Always       -       452
+193 Ramp_Load_Count                                                  0x0032   100   100   000    Old_age   Always       -       1636
+194 Temperature                                                      0x0022   040   060   000    Old_age   Always       -       40 (0 24 0 0 0)
+197 Pending-Sparing_Count                                            0x0012   100   100   000    Old_age   Always       -       0
+198 Uncorrectable_Sectors_Count                                      0x0010   100   100   000    Old_age   Offline      -       0
+199 SATA_R_Errors_Error_Count                                        0x003e   200   200   000    Old_age   Always       -       0
+
+[exit_code=0]
+\n### /dev/sata11
+
+$ /bin/smartctl -n standby -A -d sat /dev/sata11
+smartctl 6.5 (build date Sep 26 2022) [x86_64-linux-5.10.55+] (local build)
+Copyright (C) 2002-16, Bruce Allen, Christian Franke, www.smartmontools.org
+
+=== START OF READ SMART DATA SECTION ===
+SMART Attributes Data Structure revision number: 16
+Vendor Specific SMART Attributes with Thresholds:
+ID# ATTRIBUTE_NAME                                                   FLAG     VALUE WORST THRESH TYPE      UPDATED  WHEN_FAILED RAW_VALUE
+  1 Raw_Read_Error_Rate                                              0x000b   100   100   016    Pre-fail  Always       -       0
+  2 Throughput_Performance                                           0x0005   136   136   054    Pre-fail  Offline      -       80
+  3 Spin_Up_Time                                                     0x0007   148   148   024    Pre-fail  Always       -       513 (Average 528)
+  4 Start_Stop_Count                                                 0x0012   100   100   000    Old_age   Always       -       1266
+  5 Reallocated_Sector_Ct                                            0x0033   100   100   005    Pre-fail  Always       -       0
+  7 Seek_Error_Rate                                                  0x000b   100   100   067    Pre-fail  Always       -       0
+  8 Seek_Time_Performance                                            0x0005   124   124   020    Pre-fail  Offline      -       33
+  9 Power_On_Hours                                                   0x0012   095   095   000    Old_age   Always       -       38915
+ 10 Spin_Retry_Count                                                 0x0013   100   100   060    Pre-fail  Always       -       0
+ 12 Power_Cycle_Count                                                0x0032   100   100   000    Old_age   Always       -       71
+192 Power-Off_Retract_Count                                          0x0032   098   098   000    Old_age   Always       -       2622
+193 Load_Cycle_Count                                                 0x0012   098   098   000    Old_age   Always       -       2622
+194 Temperature_Celsius                                              0x0002   146   146   000    Old_age   Always       -       41 (Min/Max 25/61)
+196 Reallocated_Event_Count                                          0x0032   100   100   000    Old_age   Always       -       0
+197 Current_Pending_Sector                                           0x0022   100   100   000    Old_age   Always       -       0
+198 Offline_Uncorrectable                                            0x0008   100   100   000    Old_age   Offline      -       0
+199 UDMA_CRC_Error_Count                                             0x000a   200   200   000    Old_age   Always       -       0
+
+[exit_code=0]
+\n### /dev/sata12
+
+$ /bin/smartctl -n standby -A -d sat /dev/sata12
+smartctl 6.5 (build date Sep 26 2022) [x86_64-linux-5.10.55+] (local build)
+Copyright (C) 2002-16, Bruce Allen, Christian Franke, www.smartmontools.org
+
+=== START OF READ SMART DATA SECTION ===
+SMART Attributes Data Structure revision number: 16
+Vendor Specific SMART Attributes with Thresholds:
+ID# ATTRIBUTE_NAME                                                   FLAG     VALUE WORST THRESH TYPE      UPDATED  WHEN_FAILED RAW_VALUE
+  1 Raw_Read_Error_Rate                                              0x000b   100   100   016    Pre-fail  Always       -       0
+  2 Throughput_Performance                                           0x0005   140   140   054    Pre-fail  Offline      -       69
+  3 Spin_Up_Time                                                     0x0007   130   130   024    Pre-fail  Always       -       443 (Average 441)
+  4 Start_Stop_Count                                                 0x0012   100   100   000    Old_age   Always       -       118
+  5 Reallocated_Sector_Ct                                            0x0033   100   100   005    Pre-fail  Always       -       0
+  7 Seek_Error_Rate                                                  0x000b   100   100   067    Pre-fail  Always       -       0
+  8 Seek_Time_Performance                                            0x0005   124   124   020    Pre-fail  Offline      -       33
+  9 Power_On_Hours                                                   0x0012   092   092   000    Old_age   Always       -       58150
+ 10 Spin_Retry_Count                                                 0x0013   100   100   060    Pre-fail  Always       -       0
+ 12 Power_Cycle_Count                                                0x0032   100   100   000    Old_age   Always       -       43
+192 Power-Off_Retract_Count                                          0x0032   100   100   000    Old_age   Always       -       193
+193 Load_Cycle_Count                                                 0x0012   100   100   000    Old_age   Always       -       193
+194 Temperature_Celsius                                              0x0002   166   166   000    Old_age   Always       -       36 (Min/Max 16/47)
+196 Reallocated_Event_Count                                          0x0032   100   100   000    Old_age   Always       -       0
+197 Current_Pending_Sector                                           0x0022   100   100   000    Old_age   Always       -       0
+198 Offline_Uncorrectable                                            0x0008   100   100   000    Old_age   Offline      -       0
+199 UDMA_CRC_Error_Count                                             0x000a   200   200   000    Old_age   Always       -       0
+
+[exit_code=0]
+\n### /dev/sata13
+
+$ /bin/smartctl -n standby -A -d sat /dev/sata13
+smartctl 6.5 (build date Sep 26 2022) [x86_64-linux-5.10.55+] (local build)
+Copyright (C) 2002-16, Bruce Allen, Christian Franke, www.smartmontools.org
+
+=== START OF READ SMART DATA SECTION ===
+SMART Attributes Data Structure revision number: 16
+Vendor Specific SMART Attributes with Thresholds:
+ID# ATTRIBUTE_NAME                                                   FLAG     VALUE WORST THRESH TYPE      UPDATED  WHEN_FAILED RAW_VALUE
+  1 Raw_Read_Error_Rate                                              0x000b   100   100   016    Pre-fail  Always       -       0
+  2 Throughput_Performance                                           0x0005   140   140   054    Pre-fail  Offline      -       69
+  3 Spin_Up_Time                                                     0x0007   127   127   024    Pre-fail  Always       -       451 (Average 450)
+  4 Start_Stop_Count                                                 0x0012   100   100   000    Old_age   Always       -       118
+  5 Reallocated_Sector_Ct                                            0x0033   100   100   005    Pre-fail  Always       -       0
+  7 Seek_Error_Rate                                                  0x000b   100   100   067    Pre-fail  Always       -       0
+  8 Seek_Time_Performance                                            0x0005   124   124   020    Pre-fail  Offline      -       33
+  9 Power_On_Hours                                                   0x0012   092   092   000    Old_age   Always       -       58148
+ 10 Spin_Retry_Count                                                 0x0013   100   100   060    Pre-fail  Always       -       0
+ 12 Power_Cycle_Count                                                0x0032   100   100   000    Old_age   Always       -       43
+192 Power-Off_Retract_Count                                          0x0032   100   100   000    Old_age   Always       -       177
+193 Load_Cycle_Count                                                 0x0012   100   100   000    Old_age   Always       -       177
+194 Temperature_Celsius                                              0x0002   162   162   000    Old_age   Always       -       37 (Min/Max 17/54)
+196 Reallocated_Event_Count                                          0x0032   100   100   000    Old_age   Always       -       0
+197 Current_Pending_Sector                                           0x0022   100   100   000    Old_age   Always       -       0
+198 Offline_Uncorrectable                                            0x0008   100   100   000    Old_age   Offline      -       0
+199 UDMA_CRC_Error_Count                                             0x000a   200   200   000    Old_age   Always       -       0
+
+[exit_code=0]
+\n### /dev/sata14
+
+$ /bin/smartctl -n standby -A -d sat /dev/sata14
+smartctl 6.5 (build date Sep 26 2022) [x86_64-linux-5.10.55+] (local build)
+Copyright (C) 2002-16, Bruce Allen, Christian Franke, www.smartmontools.org
+
+=== START OF READ SMART DATA SECTION ===
+SMART Attributes Data Structure revision number: 16
+Vendor Specific SMART Attributes with Thresholds:
+ID# ATTRIBUTE_NAME                                                   FLAG     VALUE WORST THRESH TYPE      UPDATED  WHEN_FAILED RAW_VALUE
+  1 Raw_Read_Error_Rate                                              0x000b   100   100   016    Pre-fail  Always       -       0
+  2 Throughput_Performance                                           0x0005   139   139   054    Pre-fail  Offline      -       71
+  3 Spin_Up_Time                                                     0x0007   129   129   024    Pre-fail  Always       -       444 (Average 441)
+  4 Start_Stop_Count                                                 0x0012   100   100   000    Old_age   Always       -       153
+  5 Reallocated_Sector_Ct                                            0x0033   100   100   005    Pre-fail  Always       -       0
+  7 Seek_Error_Rate                                                  0x000b   100   100   067    Pre-fail  Always       -       0
+  8 Seek_Time_Performance                                            0x0005   124   124   020    Pre-fail  Offline      -       33
+  9 Power_On_Hours                                                   0x0012   092   092   000    Old_age   Always       -       58156
+ 10 Spin_Retry_Count                                                 0x0013   100   100   060    Pre-fail  Always       -       0
+ 12 Power_Cycle_Count                                                0x0032   100   100   000    Old_age   Always       -       67
+192 Power-Off_Retract_Count                                          0x0032   100   100   000    Old_age   Always       -       192
+193 Load_Cycle_Count                                                 0x0012   100   100   000    Old_age   Always       -       192
+194 Temperature_Celsius                                              0x0002   162   162   000    Old_age   Always       -       37 (Min/Max 16/51)
+196 Reallocated_Event_Count                                          0x0032   100   100   000    Old_age   Always       -       0
+197 Current_Pending_Sector                                           0x0022   100   100   000    Old_age   Always       -       0
+198 Offline_Uncorrectable                                            0x0008   100   100   000    Old_age   Offline      -       0
+199 UDMA_CRC_Error_Count                                             0x000a   200   200   000    Old_age   Always       -       0
+
+[exit_code=0]
+\n### /dev/sata2
+
+$ /bin/smartctl -n standby -A -d sat /dev/sata2
+smartctl 6.5 (build date Sep 26 2022) [x86_64-linux-5.10.55+] (local build)
+Copyright (C) 2002-16, Bruce Allen, Christian Franke, www.smartmontools.org
+
+=== START OF READ SMART DATA SECTION ===
+SMART Attributes Data Structure revision number: 16
+Vendor Specific SMART Attributes with Thresholds:
+ID# ATTRIBUTE_NAME                                                   FLAG     VALUE WORST THRESH TYPE      UPDATED  WHEN_FAILED RAW_VALUE
+  1 Raw_Read_Error_Rate                                              0x002f   200   200   051    Pre-fail  Always       -       0
+  3 Spin_Up_Time                                                     0x0027   174   174   021    Pre-fail  Always       -       4266
+  4 Start_Stop_Count                                                 0x0032   100   100   000    Old_age   Always       -       37
+  5 Reallocated_Sector_Ct                                            0x0033   200   200   140    Pre-fail  Always       -       0
+  7 Seek_Error_Rate                                                  0x002e   200   200   000    Old_age   Always       -       0
+  9 Power_On_Hours                                                   0x0032   068   068   000    Old_age   Always       -       23549
+ 10 Spin_Retry_Count                                                 0x0032   100   253   000    Old_age   Always       -       0
+ 11 Calibration_Retry_Count                                          0x0032   100   253   000    Old_age   Always       -       0
+ 12 Power_Cycle_Count                                                0x0032   100   100   000    Old_age   Always       -       33
+192 Power-Off_Retract_Count                                          0x0032   200   200   000    Old_age   Always       -       21
+193 Load_Cycle_Count                                                 0x0032   200   200   000    Old_age   Always       -       1562
+194 Temperature_Celsius                                              0x0022   112   101   000    Old_age   Always       -       35
+196 Reallocated_Event_Count                                          0x0032   200   200   000    Old_age   Always       -       0
+197 Current_Pending_Sector                                           0x0032   200   200   000    Old_age   Always       -       0
+198 Offline_Uncorrectable                                            0x0030   100   253   000    Old_age   Offline      -       0
+199 UDMA_CRC_Error_Count                                             0x0032   200   200   000    Old_age   Always       -       0
+200 Multi_Zone_Error_Rate                                            0x0008   100   253   000    Old_age   Offline      -       0
+
+[exit_code=0]
+\n### /dev/sata3
+
+$ /bin/smartctl -n standby -A -d sat /dev/sata3
+smartctl 6.5 (build date Sep 26 2022) [x86_64-linux-5.10.55+] (local build)
+Copyright (C) 2002-16, Bruce Allen, Christian Franke, www.smartmontools.org
+
+=== START OF READ SMART DATA SECTION ===
+SMART Attributes Data Structure revision number: 16
+Vendor Specific SMART Attributes with Thresholds:
+ID# ATTRIBUTE_NAME                                                   FLAG     VALUE WORST THRESH TYPE      UPDATED  WHEN_FAILED RAW_VALUE
+  1 Raw_Read_Error_Rate                                              0x002f   200   200   051    Pre-fail  Always       -       0
+  3 Spin_Up_Time                                                     0x0027   177   177   021    Pre-fail  Always       -       4150
+  4 Start_Stop_Count                                                 0x0032   100   100   000    Old_age   Always       -       95
+  5 Reallocated_Sector_Ct                                            0x0033   200   200   140    Pre-fail  Always       -       0
+  7 Seek_Error_Rate                                                  0x002e   200   200   000    Old_age   Always       -       0
+  9 Power_On_Hours                                                   0x0032   068   068   000    Old_age   Always       -       23557
+ 10 Spin_Retry_Count                                                 0x0032   100   253   000    Old_age   Always       -       0
+ 11 Calibration_Retry_Count                                          0x0032   100   253   000    Old_age   Always       -       0
+ 12 Power_Cycle_Count                                                0x0032   100   100   000    Old_age   Always       -       26
+192 Power-Off_Retract_Count                                          0x0032   200   200   000    Old_age   Always       -       12
+193 Load_Cycle_Count                                                 0x0032   200   200   000    Old_age   Always       -       1876
+194 Temperature_Celsius                                              0x0022   111   104   000    Old_age   Always       -       36
+196 Reallocated_Event_Count                                          0x0032   200   200   000    Old_age   Always       -       0
+197 Current_Pending_Sector                                           0x0032   200   200   000    Old_age   Always       -       0
+198 Offline_Uncorrectable                                            0x0030   100   253   000    Old_age   Offline      -       0
+199 UDMA_CRC_Error_Count                                             0x0032   200   200   000    Old_age   Always       -       0
+200 Multi_Zone_Error_Rate                                            0x0008   200   200   000    Old_age   Offline      -       0
+
+[exit_code=0]
+\n### /dev/sata4
+
+$ /bin/smartctl -n standby -A -d sat /dev/sata4
+smartctl 6.5 (build date Sep 26 2022) [x86_64-linux-5.10.55+] (local build)
+Copyright (C) 2002-16, Bruce Allen, Christian Franke, www.smartmontools.org
+
+=== START OF READ SMART DATA SECTION ===
+SMART Attributes Data Structure revision number: 16
+Vendor Specific SMART Attributes with Thresholds:
+ID# ATTRIBUTE_NAME                                                   FLAG     VALUE WORST THRESH TYPE      UPDATED  WHEN_FAILED RAW_VALUE
+  1 Raw_Read_Error_Rate                                              0x002f   200   200   051    Pre-fail  Always       -       0
+  3 Spin_Up_Time                                                     0x0027   177   175   021    Pre-fail  Always       -       4116
+  4 Start_Stop_Count                                                 0x0032   092   092   000    Old_age   Always       -       8140
+  5 Reallocated_Sector_Ct                                            0x0033   200   200   140    Pre-fail  Always       -       0
+  7 Seek_Error_Rate                                                  0x002e   200   200   000    Old_age   Always       -       0
+  9 Power_On_Hours                                                   0x0032   064   064   000    Old_age   Always       -       26395
+ 10 Spin_Retry_Count                                                 0x0032   100   100   000    Old_age   Always       -       0
+ 11 Calibration_Retry_Count                                          0x0032   100   253   000    Old_age   Always       -       0
+ 12 Power_Cycle_Count                                                0x0032   100   100   000    Old_age   Always       -       27
+192 Power-Off_Retract_Count                                          0x0032   200   200   000    Old_age   Always       -       10
+193 Load_Cycle_Count                                                 0x0032   197   197   000    Old_age   Always       -       9717
+194 Temperature_Celsius                                              0x0022   111   101   000    Old_age   Always       -       36
+196 Reallocated_Event_Count                                          0x0032   200   200   000    Old_age   Always       -       0
+197 Current_Pending_Sector                                           0x0032   200   200   000    Old_age   Always       -       0
+198 Offline_Uncorrectable                                            0x0030   100   253   000    Old_age   Offline      -       0
+199 UDMA_CRC_Error_Count                                             0x0032   200   200   000    Old_age   Always       -       0
+200 Multi_Zone_Error_Rate                                            0x0008   100   253   000    Old_age   Offline      -       0
+
+[exit_code=0]
+\n### /dev/sata5
+
+$ /bin/smartctl -n standby -A -d sat /dev/sata5
+smartctl 6.5 (build date Sep 26 2022) [x86_64-linux-5.10.55+] (local build)
+Copyright (C) 2002-16, Bruce Allen, Christian Franke, www.smartmontools.org
+
+=== START OF READ SMART DATA SECTION ===
+SMART Attributes Data Structure revision number: 16
+Vendor Specific SMART Attributes with Thresholds:
+ID# ATTRIBUTE_NAME                                                   FLAG     VALUE WORST THRESH TYPE      UPDATED  WHEN_FAILED RAW_VALUE
+  1 Raw_Read_Error_Rate                                              0x002f   200   200   051    Pre-fail  Always       -       0
+  3 Spin_Up_Time                                                     0x0027   177   177   021    Pre-fail  Always       -       4125
+  4 Start_Stop_Count                                                 0x0032   092   092   000    Old_age   Always       -       8084
+  5 Reallocated_Sector_Ct                                            0x0033   200   200   140    Pre-fail  Always       -       0
+  7 Seek_Error_Rate                                                  0x002e   200   200   000    Old_age   Always       -       0
+  9 Power_On_Hours                                                   0x0032   086   086   000    Old_age   Always       -       10909
+ 10 Spin_Retry_Count                                                 0x0032   100   100   000    Old_age   Always       -       0
+ 11 Calibration_Retry_Count                                          0x0032   100   253   000    Old_age   Always       -       0
+ 12 Power_Cycle_Count                                                0x0032   100   100   000    Old_age   Always       -       14
+ 16 Read_Write_Total_Count                                           0x0022   000   200   000    Old_age   Always       -       15676336469
+183 Runtime_Bad_Block                                                0x0032   100   100   000    Old_age   Always       -       0
+192 Power-Off_Retract_Count                                          0x0032   200   200   000    Old_age   Always       -       6
+193 Load_Cycle_Count                                                 0x0032   198   198   000    Old_age   Always       -       8078
+194 Temperature_Celsius                                              0x0022   110   098   000    Old_age   Always       -       37
+196 Reallocated_Event_Count                                          0x0032   200   200   000    Old_age   Always       -       0
+197 Current_Pending_Sector                                           0x0032   200   200   000    Old_age   Always       -       0
+198 Offline_Uncorrectable                                            0x0030   100   253   000    Old_age   Offline      -       0
+199 UDMA_CRC_Error_Count                                             0x0032   200   200   000    Old_age   Always       -       0
+200 Multi_Zone_Error_Rate                                            0x0008   100   253   000    Old_age   Offline      -       0
+
+[exit_code=0]
+\n### /dev/sata6
+
+$ /bin/smartctl -n standby -A -d sat /dev/sata6
+smartctl 6.5 (build date Sep 26 2022) [x86_64-linux-5.10.55+] (local build)
+Copyright (C) 2002-16, Bruce Allen, Christian Franke, www.smartmontools.org
+
+=== START OF READ SMART DATA SECTION ===
+SMART Attributes Data Structure revision number: 16
+Vendor Specific SMART Attributes with Thresholds:
+ID# ATTRIBUTE_NAME                                                   FLAG     VALUE WORST THRESH TYPE      UPDATED  WHEN_FAILED RAW_VALUE
+  1 Raw_Read_Error_Rate                                              0x002f   200   200   051    Pre-fail  Always       -       0
+  3 Spin_Up_Time                                                     0x0027   175   171   021    Pre-fail  Always       -       4250
+  4 Start_Stop_Count                                                 0x0032   092   092   000    Old_age   Always       -       8140
+  5 Reallocated_Sector_Ct                                            0x0033   200   200   140    Pre-fail  Always       -       0
+  7 Seek_Error_Rate                                                  0x002e   200   200   000    Old_age   Always       -       0
+  9 Power_On_Hours                                                   0x0032   064   064   000    Old_age   Always       -       26386
+ 10 Spin_Retry_Count                                                 0x0032   100   100   000    Old_age   Always       -       0
+ 11 Calibration_Retry_Count                                          0x0032   100   253   000    Old_age   Always       -       0
+ 12 Power_Cycle_Count                                                0x0032   100   100   000    Old_age   Always       -       27
+192 Power-Off_Retract_Count                                          0x0032   200   200   000    Old_age   Always       -       10
+193 Load_Cycle_Count                                                 0x0032   197   197   000    Old_age   Always       -       9680
+194 Temperature_Celsius                                              0x0022   110   097   000    Old_age   Always       -       37
+196 Reallocated_Event_Count                                          0x0032   200   200   000    Old_age   Always       -       0
+197 Current_Pending_Sector                                           0x0032   200   200   000    Old_age   Always       -       0
+198 Offline_Uncorrectable                                            0x0030   100   253   000    Old_age   Offline      -       0
+199 UDMA_CRC_Error_Count                                             0x0032   200   200   000    Old_age   Always       -       0
+200 Multi_Zone_Error_Rate                                            0x0008   100   253   000    Old_age   Offline      -       0
+
+[exit_code=0]
+\n### /dev/sata7
+
+$ /bin/smartctl -n standby -A -d sat /dev/sata7
+smartctl 6.5 (build date Sep 26 2022) [x86_64-linux-5.10.55+] (local build)
+Copyright (C) 2002-16, Bruce Allen, Christian Franke, www.smartmontools.org
+
+=== START OF READ SMART DATA SECTION ===
+SMART Attributes Data Structure revision number: 16
+Vendor Specific SMART Attributes with Thresholds:
+ID# ATTRIBUTE_NAME                                                   FLAG     VALUE WORST THRESH TYPE      UPDATED  WHEN_FAILED RAW_VALUE
+  1 Raw_Read_Error_Rate                                              0x002f   200   200   051    Pre-fail  Always       -       0
+  3 Spin_Up_Time                                                     0x0027   180   180   021    Pre-fail  Always       -       3966
+  4 Start_Stop_Count                                                 0x0032   092   092   000    Old_age   Always       -       8126
+  5 Reallocated_Sector_Ct                                            0x0033   200   200   140    Pre-fail  Always       -       0
+  7 Seek_Error_Rate                                                  0x002e   200   200   000    Old_age   Always       -       0
+  9 Power_On_Hours                                                   0x0032   086   086   000    Old_age   Always       -       10924
+ 10 Spin_Retry_Count                                                 0x0032   100   100   000    Old_age   Always       -       0
+ 11 Calibration_Retry_Count                                          0x0032   100   253   000    Old_age   Always       -       0
+ 12 Power_Cycle_Count                                                0x0032   100   100   000    Old_age   Always       -       17
+ 16 Read_Write_Total_Count                                           0x0022   000   200   000    Old_age   Always       -       38678412175
+183 Runtime_Bad_Block                                                0x0032   100   100   000    Old_age   Always       -       0
+192 Power-Off_Retract_Count                                          0x0032   200   200   000    Old_age   Always       -       8
+193 Load_Cycle_Count                                                 0x0032   198   198   000    Old_age   Always       -       8119
+194 Temperature_Celsius                                              0x0022   111   099   000    Old_age   Always       -       36
+196 Reallocated_Event_Count                                          0x0032   200   200   000    Old_age   Always       -       0
+197 Current_Pending_Sector                                           0x0032   200   200   000    Old_age   Always       -       0
+198 Offline_Uncorrectable                                            0x0030   100   253   000    Old_age   Offline      -       0
+199 UDMA_CRC_Error_Count                                             0x0032   200   200   000    Old_age   Always       -       0
+200 Multi_Zone_Error_Rate                                            0x0008   100   253   000    Old_age   Offline      -       0
+
+[exit_code=0]
+\n### /dev/sata8
+
+$ /bin/smartctl -n standby -A -d sat /dev/sata8
+smartctl 6.5 (build date Sep 26 2022) [x86_64-linux-5.10.55+] (local build)
+Copyright (C) 2002-16, Bruce Allen, Christian Franke, www.smartmontools.org
+
+ataCheckPowerMode(): ATA CHECK POWER MODE returned unknown Sector Count Register value 81
+CHECK POWER MODE returned unknown value 0x81, ignoring -n option
+=== START OF READ SMART DATA SECTION ===
+SMART Attributes Data Structure revision number: 16
+Vendor Specific SMART Attributes with Thresholds:
+ID# ATTRIBUTE_NAME                                                   FLAG     VALUE WORST THRESH TYPE      UPDATED  WHEN_FAILED RAW_VALUE
+  1 Raw_Read_Error_Rate                                              0x000b   100   100   001    Pre-fail  Always       -       0
+  2 Throughput_Performance                                           0x0005   136   136   054    Pre-fail  Offline      -       96
+  3 Spin_Up_Time                                                     0x0007   084   084   001    Pre-fail  Always       -       25791234372
+  4 Start/Stop_Count                                                 0x0012   100   100   000    Old_age   Always       -       118
+  5 Reallocated_Sector_Count                                         0x0033   100   100   001    Pre-fail  Always       -       0
+  7 Seek_Error_Rate                                                  0x000b   100   100   001    Pre-fail  Always       -       0
+  8 Seek_Time_Performance                                            0x0005   140   140   020    Pre-fail  Offline      -       15
+  9 Power-On_Hours_Count                                             0x0012   094   094   000    Old_age   Always       -       45656
+ 10 Spin_Retry_Count                                                 0x0013   100   100   001    Pre-fail  Always       -       0
+ 12 Device_Power_Cycle_Count                                         0x0032   099   099   000    Old_age   Always       -       72
+ 22 Internal_Environment_Status                                      0x0023   100   100   025    Pre-fail  Always       -       100
+192 Power_off_Retract_Count                                          0x0032   100   100   000    Old_age   Always       -       2098
+193 Load_Cycle_Count                                                 0x0012   100   100   000    Old_age   Always       -       2098
+194 Temperature                                                      0x0002   055   055   000    Old_age   Always       -       39 (Min/Max 18/57)
+196 Reallocation_Event_Count                                         0x0032   100   100   000    Old_age   Always       -       0
+197 Current_Pending_Sector_Count                                     0x0022   100   100   000    Old_age   Always       -       0
+198 Off-Line_Scan_Uncorrectable_Sector_Count                         0x0008   100   100   000    Old_age   Offline      -       0
+199 Ultra_DMA_CRC_Error_Count                                        0x000a   100   100   000    Old_age   Always       -       0
+
+[exit_code=0]
+\n### /dev/sata9
+
+$ /bin/smartctl -n standby -A -d sat /dev/sata9
+smartctl 6.5 (build date Sep 26 2022) [x86_64-linux-5.10.55+] (local build)
+Copyright (C) 2002-16, Bruce Allen, Christian Franke, www.smartmontools.org
+
+=== START OF READ SMART DATA SECTION ===
+SMART Attributes Data Structure revision number: 16
+Vendor Specific SMART Attributes with Thresholds:
+ID# ATTRIBUTE_NAME                                                   FLAG     VALUE WORST THRESH TYPE      UPDATED  WHEN_FAILED RAW_VALUE
+  1 Raw_Read_Error_Rate                                              0x000b   100   100   016    Pre-fail  Always       -       0
+  2 Throughput_Performance                                           0x0005   140   140   054    Pre-fail  Offline      -       69
+  3 Spin_Up_Time                                                     0x0007   140   140   024    Pre-fail  Always       -       425 (Average 393)
+  4 Start_Stop_Count                                                 0x0012   100   100   000    Old_age   Always       -       128
+  5 Reallocated_Sector_Ct                                            0x0033   100   100   005    Pre-fail  Always       -       0
+  7 Seek_Error_Rate                                                  0x000b   100   100   067    Pre-fail  Always       -       0
+  8 Seek_Time_Performance                                            0x0005   124   124   020    Pre-fail  Offline      -       33
+  9 Power_On_Hours                                                   0x0012   092   092   000    Old_age   Always       -       58061
+ 10 Spin_Retry_Count                                                 0x0013   100   100   060    Pre-fail  Always       -       0
+ 12 Power_Cycle_Count                                                0x0032   100   100   000    Old_age   Always       -       81
+192 Power-Off_Retract_Count                                          0x0032   100   100   000    Old_age   Always       -       204
+193 Load_Cycle_Count                                                 0x0012   100   100   000    Old_age   Always       -       204
+194 Temperature_Celsius                                              0x0002   153   153   000    Old_age   Always       -       39 (Min/Max 17/57)
+196 Reallocated_Event_Count                                          0x0032   100   100   000    Old_age   Always       -       0
+197 Current_Pending_Sector                                           0x0022   100   100   000    Old_age   Always       -       192
+198 Offline_Uncorrectable                                            0x0008   100   100   000    Old_age   Offline      -       0
+199 UDMA_CRC_Error_Count                                             0x000a   200   200   000    Old_age   Always       -       4
+
+[exit_code=0]
+
+
+================================================================
+9. NVME / M.2 / U.2 DEVICE TEMPERATURE
+================================================================
+
+NVMe controller: /dev/nvme0
+
+$ /sbin/nvme smart-log /dev/nvme0
+Smart Log for NVME device:nvme0 namespace-id:ffffffff
+critical_warning                    : 0
+temperature                         : 38 C
+available_spare                     : 100%
+available_spare_threshold           : 0%
+percentage_used                     : 0%
+data_units_read                     : 16,022
+data_units_written                  : 7,230
+host_read_commands                  : 393,491
+host_write_commands                 : 58,042
+controller_busy_time                : 0
+power_cycles                        : 60
+power_on_hours                      : 10,016
+unsafe_shutdowns                    : 44
+media_errors                        : 0
+num_err_log_entries                 : 0
+Warning Temperature Time            : 0
+Critical Composite Temperature Time : 0
+Temperature Sensor 1                : 0 C
+Temperature Sensor 2                : 0 C
+Temperature Sensor 3                : 0 C
+Temperature Sensor 4                : 0 C
+Temperature Sensor 5                : 0 C
+Temperature Sensor 6                : 0 C
+Temperature Sensor 7                : 0 C
+Temperature Sensor 8                : 0 C
+[exit_code=0]
+
+$ /bin/smartctl -a /dev/nvme0
+smartctl 6.5 (build date Sep 26 2022) [x86_64-linux-5.10.55+] (local build)
+Copyright (C) 2002-16, Bruce Allen, Christian Franke, www.smartmontools.org
+
+=== START OF INFORMATION SECTION ===
+Model Number:                       INTEL MEMPEK1J016GAD
+Serial Number: [REDACTED]
+Firmware Version:                   K4110420
+PCI Vendor ID:                      0x8086:0x8086
+IEEE OUI Identifier:                0xe4d25c
+Total NVM Capacity:                 0 [0 B]
+Unallocated NVM Capacity:           0 [0 B]
+Maximum Data Transfer Size:         5
+Number of Namespaces:               1
+Controller ID:                      0
+Warning  Comp. Temp. Threshold:     -
+Critical Comp. Temp. Threshold:     -
+Local Time is:                      Thu Dec  3 00:36:05 2026 CST
+
+=== START OF SMART DATA SECTION ===
+SMART overall-health self-assessment test result: PASSED
+
+SMART/Health Information (NVMe Log 0x02, NSID 0xffffffff)
+Critical Warning:                   0x00
+Temperature:                        38 Celsius
+Available Spare:                    100%
+Available Spare Threshold:          0%
+Percentage Used:                    0%
+Data Units Read:                    16,022 [8.20 MB]
+Data Units Written:                 7,230 [3.70 MB]
+Host Read Commands:                 393,491
+Host Write Commands:                58,042
+Controller Busy Time:               0
+Power Cycles:                       60
+Power On Hours:                     10,016
+Unsafe Shutdowns:                   44
+Media and Data Integrity Errors:    0
+Error Information Log Entries:      0
+Warning  Comp. Temperature Time:    0
+Critical Comp. Temperature Time:    0
+
+Error Information (NVMe Log 0x01, max 64 entries)
+No Errors Logged
+
+[exit_code=0]
+
+
+================================================================
+10. SCSI HOST / HBA DETAILS
+================================================================
+
+[/sys/class/scsi_host/host0]
+  proc_name=ahci
+  state=running
+  host_busy=0
+  unique_id=1
+
+[/sys/class/scsi_host/host1]
+  proc_name=ahci
+  state=running
+  host_busy=0
+  unique_id=2
+
+[/sys/class/scsi_host/host2]
+  proc_name=ahci
+  state=running
+  host_busy=0
+  unique_id=3
+
+[/sys/class/scsi_host/host3]
+  proc_name=ahci
+  state=running
+  host_busy=0
+  unique_id=4
+
+[/sys/class/scsi_host/host4]
+  proc_name=mpt2sas
+  state=running
+  host_busy=0
+  unique_id=0
+
+[/sys/class/scsi_host/host5]
+  proc_name=usb-storage
+  state=running
+  host_busy=0
+  unique_id=0
+
+MPT control device nodes:
+crw------- 1 root root 10, 221 Nov 29 18:28 /dev/mpt2ctl
+crw------- 1 root root 10, 222 Nov 29 18:28 /dev/mpt3ctl
+\n/tmp/hba_temp.py not found. HBA temperature via MPI IO Unit Page 7 requires the dedicated probe; no guessed ioctl command is issued.
+
+
+================================================================
+11. SAS EXPANDER / BACKPLANE SES SENSORS
+================================================================
+Linux enclosure class entries:
+No /sys/class/enclosure entries found.
+sg_inq not found; cannot identify SES enclosure devices by inquiry.
+
+
+================================================================
+12. END OF REPORT / COLLECTION NOTES
+================================================================
+This report is a discovery snapshot, not a guarantee that every listed sensor is physically meaningful.
+
+Interpretation reminders:
+- hwmon temp*_input values are usually millidegrees Celsius; labels and chip names matter.
+- fan*_input is usually RPM. pwm* values are usually 0..255; pwm*_enable describes control mode.
+- SMART temperature fields are device-specific. Some drives expose more than one temperature attribute.
+- NVMe SMART temperature is normally reported in Celsius, sometimes with additional sensor readings.
+- SES temperature/cooling elements depend on what the expander/backplane firmware actually reports.
+- DIMM SPD information does not imply that DIMM temperature is readable. A DIMM temperature sensor and a supported kernel driver are both needed.
+- HBA temperature on this host was previously read through LSI MPI IO Unit Page 7; this script runs the existing /tmp/hba_temp.py only if present.
+- No module was loaded and no PWM or fan setting was changed by this script.

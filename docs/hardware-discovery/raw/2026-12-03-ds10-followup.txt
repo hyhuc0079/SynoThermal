@@ -1,0 +1,163 @@
+SynoThermal follow-up hardware probes
+Capture date: 2026-12-03
+Host: ds10
+Mode: read-only
+
+================================================================
+1. HBA PCI / HOST IDENTITY
+================================================================
+
+Command:
+  PCI=$(readlink -f /sys/class/scsi_host/host4/device/..)
+  for a in vendor device subsystem_vendor subsystem_device; do
+      [ -r "$PCI/$a" ] && echo "$a=$(cat "$PCI/$a")"
+  done
+  cat /sys/class/scsi_host/host4/unique_id
+  cat /sys/class/scsi_host/host4/proc_name
+
+Output:
+  PCI path: /sys/devices/pci0000:00/0000:00:03.2/0000:04:00.0
+  vendor=0x1000
+  device=0x0087
+  subsystem_vendor=0x1000
+  subsystem_device=0x3020
+  host4 unique_id=0
+  host4 proc_name=mpt2sas
+
+Control nodes:
+  /dev/mpt2ctl
+  /dev/mpt3ctl
+
+The initial audit's /proc/modules output listed mpt3sas as loaded. Keep the loaded module name and host proc_name as separate observed fields.
+
+================================================================
+2. HBA MPI IO UNIT PAGE 7 — VERIFIED
+================================================================
+
+Command:
+  python3 /volume14/dev_playgroud/hba_temp_probe.py
+
+Output:
+  ========== HBA MPI TEMPERATURE ==========
+  Host: /sys/class/scsi_host/host4
+  IOC: 0
+  Device: /dev/mpt2ctl
+  Page Version: 4
+  Page Length: 10 DWORD
+  Raw Page: 040a070000000802000000000c0100003700020100000000170000015144000001000001bd720200
+  IOC Temperature: 55 C
+  Board Temperature: Not present
+
+This is the successful current-host retest. The probe uses MPI Config Page Header and Read Current for Page 7; no configuration write was issued.
+
+================================================================
+3. DIMM / I2C / MODULE / USB FOLLOW-UP
+================================================================
+
+I2C adapter:
+  /sys/class/i2c-adapter/i2c-0
+  SMBus I801 adapter at 0580
+
+I2C clients:
+  No clients were enumerated under /sys/bus/i2c/devices/ other than i2c-0.
+
+HWMON:
+  coretemp:
+    temp1_input=35000
+    temp2_input=29000
+    temp3_input=29000
+    temp4_input=30000
+    temp5_input=30000
+    temp6_input=29000
+    temp7_input=29000
+    temp10_input=30000
+    temp11_input=29000
+    temp12_input=29000
+    temp13_input=29000
+    temp14_input=29000
+    temp15_input=29000
+  nct6798:
+    temp1_input=25000
+    temp2_input=20000
+    temp3_input=11500
+    temp4_input=108000
+    temp5_input=108000
+    temp6_input=12000
+    temp7_input=35000
+    temp8_input=0
+    temp9_input=0
+    temp10_input=0
+
+Modules:
+  lm75 24576 0
+  regmap_i2c 16384 3 adm9240,lm75,lm95245
+  i2c_i801 28672 0
+  i2c_smbus 16384 1 i2c_i801
+  check_signature 16384 1 i2c_i801
+
+  modinfo ee1004: Module ee1004 not found
+  modinfo jc42: Module jc42 not found
+
+Corsair USB search:
+  No device with idVendor=1b1c was enumerated.
+
+DIMM DMI:
+  DIMM_A1: 8 GB, DDR4, CMD16GX4M2B3000C15, configured 2133 MT/s
+  DIMM_C1: 8 GB, DDR4, CMD16GX4M2B3000C15, configured 2133 MT/s
+  Manufacturer field: Undefined
+
+Conclusion:
+  No DIMM temperature client/path was exposed in this DSM session.
+  No SMBus address scan or module load was performed.
+
+================================================================
+4. SES CAPTURE SUMMARY
+================================================================
+
+Device: /dev/sg15
+Vendor: LSI
+Product: 2U24
+Revision: 0500
+Peripheral type: 13
+
+All requested pages returned SCSI Status: Good:
+  Page 0x00: 13 bytes
+  Page 0x01: 275 bytes
+  Page 0x02: 288 bytes
+  Page 0x07: 1823 bytes
+  Page 0x0A: 960 bytes
+
+Page 0x00 supported-page list:
+  00 01 02 04 07 0a 0d 0e 0f
+
+Page 0x07 element descriptor names:
+  ArrayDevice00 .. ArrayDevice23 (24)
+  Connector00 .. Connector23 (24)
+  CoolingElement00 .. CoolingElement03 (4)
+  TempSense01 .. TempSense03 (3)
+  Voltage/current/enclosure/SAS expander element groups also present.
+
+The raw Page 0x01 and Page 0x0A payloads are omitted from the public fixture because they contain unique enclosure and attached-device SAS addresses. Their status and lengths are retained.
+
+Page 0x02 has been preserved as raw bytes. Element status decoding is pending a verified mapping against SES type descriptors; no temperature or RPM value is asserted from this capture.
+
+================================================================
+5. CURRENT DISCOVERY CONCLUSIONS
+================================================================
+
+Confirmed:
+  - CPU package/core readings via coretemp.
+  - NCT6798 temperature, fan tachometer and PWM readback.
+  - 14 SATA device temperatures via synodisk --enum.
+  - Intel Optane NVMe composite temperature.
+  - LSI SAS2308 HBA IOC temperature: 55 C via MPI IO Unit Page 7.
+  - LSI 2U24 enclosure SES discovery and diagnostic-page reads.
+
+Not yet confirmed:
+  - Physical meaning of every NCT6798 temperature channel.
+  - Safe fan-to-PWM-header mapping and PWM write behavior.
+  - Valid physical fan RPM / temperature readings from SES elements.
+  - DIMM temperature access.
+  - U.2 NVMe on this host.
+
+No PWM writes, module loads, SMART self-tests, or SMBus scans were performed.

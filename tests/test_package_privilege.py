@@ -36,7 +36,7 @@ class PackagePrivilegeTests(unittest.TestCase):
             self.assertIn("__HBA_PROBE_SHA256__", script)
             self.assertIn("install_hba_probe", script)
             self.assertIn("chown root:root", script)
-            self.assertIn("/privileged/hba_mpi_temp_probe.py", script)
+            self.assertIn('PROBE_TARGET="${PRIV_DIR}/hba_mpi_temp_probe.py"', script)
         self.assertIn("hba_mpi_temp_probe.py", postuninst)
 
     def test_package_user_supervisor_restarts_http_service(self):

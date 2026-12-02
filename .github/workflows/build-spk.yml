@@ -100,8 +100,9 @@ jobs:
               assert_ustar(spk_bytes, members, "SPK")
               info = spk.extractfile("INFO").read().decode("utf-8")
               payload = spk.extractfile("package.tgz").read()
-              postinst_script = spk.extractfile("scripts/postinst").read().decode("utf-8")
-              postupgrade_script = spk.extractfile("scripts/postupgrade").read().decode("utf-8")
+              helper = spk.getmember("scripts/hba_mpi_temp_probe.py")
+              assert helper.isfile() and helper.mode & 0o022 == 0
+              installed_probe = spk.extractfile(helper).read()
 
           match = re.search(r'^checksum="([0-9a-f]{32})"$', info, re.MULTILINE)
           assert match, "INFO is missing a valid package.tgz MD5 checksum"
@@ -126,21 +127,14 @@ jobs:
                   assert directory.isdir() and directory.mode & 0o022 == 0
               assert_ustar(inner_bytes, inner_members, "package.tgz")
 
-          probe_sha256 = hashlib.sha256(probe_bytes).hexdigest()
-          for script_name, script in (("postinst", postinst_script), ("postupgrade", postupgrade_script)):
-              digest_match = re.search(r'^EXPECTED_PROBE_SHA256="([0-9a-f]{64})"$', script, re.MULTILINE)
-              assert digest_match, "{} does not contain an embedded HBA probe digest".format(script_name)
-              assert digest_match.group(1) == probe_sha256, "{} HBA probe digest mismatch".format(script_name)
-              assert 'PRIV_DIR="${PKG_BASE}/privileged"' in script
-              assert 'PROBE_TARGET="${PRIV_DIR}/hba_mpi_temp_probe.py"' in script
+          assert installed_probe == probe_bytes, "Outer probe differs from audited source"
 
-          print(f"SPK USTAR format, payload checksum and root-owned HBA probe digest verified: {actual}")
           PY
 
       - name: Upload DSM package
         uses: actions/upload-artifact@v4
         with:
-          name: SynoThermal-v0.1.0-0008-SPK
+          name: SynoThermal-v0.1.0-0009-SPK
           path: dist/*.spk
           if-no-files-found: error
           retention-days: 30

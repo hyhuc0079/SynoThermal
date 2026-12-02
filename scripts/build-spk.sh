@@ -4,7 +4,6 @@ set -eu
 ROOT=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
 INFO_FILE="$ROOT/packaging/INFO"
 HBA_PROBE="$ROOT/tools/hardware-audit/hba_mpi_temp_probe.py"
-HBA_PROBE_SHA256=$(sha256sum "$HBA_PROBE" | awk '{print $1}')
 VERSION=$(sed -n 's/^version="\([^"]*\)"/\1/p' "$INFO_FILE")
 [ -n "$VERSION" ] || { echo "Cannot read package version from $INFO_FILE" >&2; exit 1; }
 
@@ -24,14 +23,15 @@ cp "$ROOT/packaging/conf/resource" "$SPK_DIR/conf/resource"
 cp "$ROOT/packaging/port_conf/SynoThermal.sc" "$PKG_ROOT/port_conf/SynoThermal.sc"
 cp "$ROOT/LICENSE" "$SPK_DIR/LICENSE"
 cp "$ROOT/packaging/scripts/start-stop-status" "$SPK_DIR/scripts/start-stop-status"
-sed "s/__HBA_PROBE_SHA256__/$HBA_PROBE_SHA256/g" "$ROOT/packaging/scripts/postinst" > "$SPK_DIR/scripts/postinst"
+cp "$ROOT/packaging/scripts/postinst" "$SPK_DIR/scripts/postinst"
 cp "$ROOT/packaging/scripts/preupgrade" "$SPK_DIR/scripts/preupgrade"
-sed "s/__HBA_PROBE_SHA256__/$HBA_PROBE_SHA256/g" "$ROOT/packaging/scripts/postupgrade" > "$SPK_DIR/scripts/postupgrade"
+cp "$ROOT/packaging/scripts/postupgrade" "$SPK_DIR/scripts/postupgrade"
 cp "$ROOT/packaging/scripts/postuninst" "$SPK_DIR/scripts/postuninst"
 cp "$ROOT/src/"*.py "$PKG_ROOT/"
 cp "$ROOT/web/"* "$PKG_ROOT/www/"
 cp "$ROOT/tools/hardware-audit/hba_mpi_temp_probe.py" "$PKG_ROOT/tools/hardware-audit/"
 
+cp "$HBA_PROBE" "$SPK_DIR/scripts/hba_mpi_temp_probe.py"
 chmod 755 "$SPK_DIR/scripts/"*
 chmod 755 "$PKG_ROOT/"*.py
 chmod 755 "$PKG_ROOT/tools" "$PKG_ROOT/tools/hardware-audit"

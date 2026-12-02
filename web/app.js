@@ -26,23 +26,8 @@ const COLORS = ["#218653", "#397fc1", "#bd741c", "#7b68b4", "#c34c52", "#4c9c9b"
  */
 const HOST_LAYOUTS = {
   ds10: {
-    internalDiskPaths: ["/dev/sata1"],
-    frontBayByPath: {
-      "/dev/sata2": 1,
-      "/dev/sata3": 2,
-      "/dev/sata4": 3,
-      "/dev/sata5": 5,
-      "/dev/sata6": 6,
-      "/dev/sata7": 7,
-      "/dev/sata8": 8,
-      "/dev/sata10": 9,
-      "/dev/sata9": 10,
-      "/dev/sata12": 11,
-      "/dev/sata11": 12,
-      "/dev/sata13": 13,
-      "/dev/sata14": 14,
-      "/dev/sata15": 15
-    },
+    internalId: 25,
+    frontBays: 24,
     nvmePlacement: { nvme0: "m2" }
   }
 };
@@ -87,9 +72,22 @@ function icon(name) {
   };
   return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + (paths[name] || paths.board) + '</svg>';
 }
-function getProfile(host) {
+function getProfile(host, disks) {
   const hostname = String((host || {}).hostname || "").toLowerCase();
-  return HOST_LAYOUTS[hostname] || { internalDiskPaths: [], frontBayByPath: {}, nvmePlacement: {} };
+  const layout = HOST_LAYOUTS[hostname];
+  const profile = { internalDiskPaths: [], frontBayByPath: {}, nvmePlacement: {} };
+  if (!layout) return profile;
+  profile.nvmePlacement = layout.nvmePlacement;
+  profile.frontBays = layout.frontBays;
+  const counts = new Map();
+  for (const disk of disks) counts.set(disk.id, (counts.get(disk.id) || 0) + 1);
+  for (const disk of disks) {
+    if (!/^[1-9][0-9]*$/.test(disk.id) || counts.get(disk.id) !== 1) continue;
+    const id = Number(disk.id);
+    if (id === layout.internalId) profile.internalDiskPaths.push(disk.path);
+    else if (id <= layout.frontBays) profile.frontBayByPath[disk.path] = id;
+  }
+  return profile;
 }
 function tempText(sensor, digits = 1) {
   if (!sensor || sensor.value == null || sensor.status === "unavailable" || sensor.status === "read_error" || sensor.status === "fault") return "N/A";
@@ -213,7 +211,7 @@ function renderBay(disk, bay) {
 function renderStorage(snapshot) {
   const disks = snapshot.disks || [];
   const sensors = snapshot.sensors || [];
-  const profile = getProfile(snapshot.host);
+  const profile = getProfile(snapshot.host, snapshot.disks || []);
   const internalPaths = new Set(profile.internalDiskPaths || []);
   const bayByPath = profile.frontBayByPath || {};
   const m2Devices = [];
@@ -234,7 +232,7 @@ function renderStorage(snapshot) {
   frontDisks.forEach((disk) => { bayMap[Number(bayByPath[disk.path])] = disk; });
   const occupiedCount = frontDisks.length;
   $("front-panel-count").textContent = occupiedCount + " / 24";
-  setText("front-panel-meta", profile.frontBayByPath && Object.keys(profile.frontBayByPath).length
+  setText("front-panel-meta", profile.frontBays
     ? "DS10 · Toploong 24-bay 物理映射"
     : "尚未配置此主机的物理盘位映射");
   $("front-bays").innerHTML = Array.from({ length: 24 }, (_, index) => renderBay(bayMap[index + 1], index + 1)).join("");
@@ -470,7 +468,7 @@ function openDetails(type, id) {
   const disks = snapshot.disks || [];
   const fans = snapshot.fans || [];
   const pwms = snapshot.pwms || [];
-  const profile = getProfile(snapshot.host);
+  const profile = getProfile(snapshot.host, snapshot.disks || []);
   let title = "设备详情", subtitle = "", body = "";
 
   if (type === "component") {
@@ -512,7 +510,7 @@ function openDetails(type, id) {
       detailField("最近成功", disk.last_success_at ? new Date(disk.last_success_at).toLocaleString() : "尚无成功采样") +
       detailField("最近错误", disk.last_error || "—") +
       detailField("synodisk Slot ID", disk.slot_id) + '</div>') +
-      '<div class="detail-callout">物理位置来自主机布局配置，不使用 synodisk Slot ID 推断盘位。</div>';
+      '<div class="detail-callout">ds10 物理位置取自 synodisk Disk ID。</div>';
   } else if (type === "sensor") {
     const sensor = sensors.find((item) => item.id === id);
     if (!sensor) return;

@@ -1,11 +1,2 @@
 #!/bin/sh
-# DSM also calls this hook while upgrading the old package.
-# Remove only transient files and the dedicated root-owned HBA probe.
-PKG_BASE="/var/packages/SynoThermal"
-PRIV_DIR="$PKG_BASE/privileged"
 rm -f /var/packages/SynoThermal/var/run/server.pid 2>/dev/null || true
-if [ -d "$PRIV_DIR" ] && [ ! -L "$PRIV_DIR" ]; then
-    rm -f "$PRIV_DIR/hba_mpi_temp_probe.py"
-    rmdir "$PRIV_DIR" 2>/dev/null || true
-fi
-exit 0

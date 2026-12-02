@@ -4,12 +4,7 @@
 
 SynoThermal remains a normal DSM package. Its default package privilege configuration stays at
 `run-as: package`, and `server.py`, the supervisor and `start-stop-status` run as the `synothermal`
-package user. Only the `postinst`, `postupgrade` and `postuninst` control hooks are explicitly
-configured as root for installation, integrity verification and cleanup of the static probe.
-There is no resident root daemon, sudoers rule, or privileged collector service. The DSM
-`postinst` / `postupgrade` lifecycle hooks install one SHA-256-verified, read-only HBA probe
-as a root-owned file outside the replaceable package target. A small supervisor runs as the
-package user and restarts the HTTP service after an unexpected exit.
+package user. The lifecycle hooks run with the same package privilege. DSM deploys the standalone probe from the outer SPK scripts directory on each upgrade.
 
 On the validated ds10 setup (DSM 7.4.1-90080-2 and ARC Control 5.0.47-0), an administrator
 enables the SynoThermal grant in **Arc Control → Apps & Permissions**. ARC records the
@@ -28,13 +23,10 @@ The application invokes it directly with an argument array (never through a shel
   controller device such as `/dev/nvme0`.
 - HBA: the root-owned `/bin/python3` interpreter, isolated mode `-I`, and the
   root-owned runtime probe at
-  `/var/packages/SynoThermal/privileged/hba_mpi_temp_probe.py`.
+  `/var/packages/SynoThermal/scripts/hba_mpi_temp_probe.py`.
 
 Before invoking the grant, SynoThermal verifies that the executable, probe and every parent
-directory are root-owned and not group/world writable. The source probe is shipped in the
-package payload; the root lifecycle hooks copy it to the separate `privileged` directory
-only after verifying its SHA-256 against the digest embedded in the SPK lifecycle scripts.
-The probe is not executed from the package-user-owned `target` tree or downloaded to `/tmp`.
+directory are root-owned and not group/world writable. CI compares the outer probe with the audited payload copy. The probe is not executed from the package-user-owned `target` tree or downloaded to `/tmp`.
 It only reads MPI IO Unit Page 7 and does not issue page writes, resets, or firmware operations.
 
 ## Sensor sources and cadence

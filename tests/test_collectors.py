@@ -1,3 +1,4 @@
+from pathlib import Path
 import os
 import tempfile
 import unittest
@@ -17,6 +18,9 @@ from collectors import (
     run_spm_exec,
 )
 from hba_mpi import decode_temperature
+
+
+PROBE_SOURCE = Path(__file__).resolve().parents[1] / "tools/hardware-audit/hba_mpi_temp_probe.py"
 
 
 class SynoThermalParserTests(unittest.TestCase):
@@ -103,6 +107,7 @@ Board Temperature: Not present
             mock.patch("collectors.os.path.isdir", return_value=True),
             mock.patch("collectors.read_text", return_value="mpt2sas"),
             mock.patch("collectors.is_trusted_root_file", return_value=True),
+            mock.patch("builtins.open", mock.mock_open(read_data=PROBE_SOURCE.read_bytes())),
             mock.patch("collectors.find_trusted_executable", return_value="/bin/python3"),
             mock.patch("collectors.run_spm_exec", return_value=output) as execute,
         ):

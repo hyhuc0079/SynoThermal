@@ -1,5 +1,5 @@
 #!/bin/sh
-# Validate the replacement and install the immutable ARC HBA probe outside target.
+# Validate the replacement.
 set -eu
 umask 027
 
@@ -7,10 +7,6 @@ PKG_NAME="${SYNOPKG_PKGNAME:-SynoThermal}"
 PKG_DIR="${SYNOPKG_PKGDEST:-/var/packages/${PKG_NAME}/target}"
 PKG_BASE="/var/packages/${PKG_NAME}"
 VAR_DIR="${PKG_BASE}/var"
-PRIV_DIR="${PKG_BASE}/privileged"
-PROBE_SOURCE="${PKG_DIR}/tools/hardware-audit/hba_mpi_temp_probe.py"
-PROBE_TARGET="${PRIV_DIR}/hba_mpi_temp_probe.py"
-EXPECTED_PROBE_SHA256="__HBA_PROBE_SHA256__"
 
 if [ "$PKG_NAME" != "SynoThermal" ]; then
     echo "Unexpected package identity: $PKG_NAME" >&2
@@ -24,37 +20,6 @@ for required_file in server.py supervisor.py; do
     fi
 done
 
-install_hba_probe() {
-    [ "$(id -u)" = "0" ] || { echo "HBA probe installation must run as root" >&2; return 1; }
-    [ -d "$PKG_BASE" ] && [ ! -L "$PKG_BASE" ] || { echo "Unsafe package base: $PKG_BASE" >&2; return 1; }
-    [ "$(stat -c '%u' "$PKG_BASE")" = "0" ] || { echo "Package base is not root-owned: $PKG_BASE" >&2; return 1; }
-    [ -f "$PROBE_SOURCE" ] && [ ! -L "$PROBE_SOURCE" ] || { echo "Packaged HBA probe is missing or is a symlink" >&2; return 1; }
-    command -v sha256sum >/dev/null 2>&1 || { echo "sha256sum is required to verify the HBA probe" >&2; return 1; }
-    case "$EXPECTED_PROBE_SHA256" in
-        __*|'') echo "HBA probe digest was not embedded in the package" >&2; return 1 ;;
-    esac
-    [ ! -L "$PRIV_DIR" ] || { echo "Refusing symlinked privileged directory: $PRIV_DIR" >&2; return 1; }
-    if [ ! -e "$PRIV_DIR" ]; then mkdir "$PRIV_DIR"; fi
-    [ -d "$PRIV_DIR" ] && [ ! -L "$PRIV_DIR" ] || { echo "Invalid privileged directory: $PRIV_DIR" >&2; return 1; }
-    chown root:root "$PRIV_DIR"
-    chmod 755 "$PRIV_DIR"
-    tmp="$PRIV_DIR/.hba_mpi_temp_probe.py.$$"
-    rm -f "$tmp"
-    cp "$PROBE_SOURCE" "$tmp"
-    actual_sha256=$(sha256sum "$tmp" | awk '{print $1}')
-    if [ "$actual_sha256" != "$EXPECTED_PROBE_SHA256" ]; then
-        rm -f "$tmp"
-        echo "Packaged HBA probe SHA-256 mismatch; refusing privileged installation" >&2
-        return 1
-    fi
-    chown root:root "$tmp"
-    chmod 755 "$tmp"
-    mv -f "$tmp" "$PROBE_TARGET"
-    chown root:root "$PROBE_TARGET"
-    chmod 755 "$PROBE_TARGET"
-}
-
-install_hba_probe
 # Keep writable state outside target: DSM replaces target during an upgrade.
 # Existing config/data/log content is deliberately retained.
 mkdir -p "$VAR_DIR/run" "$VAR_DIR/log" "$VAR_DIR/config" "$VAR_DIR/data"

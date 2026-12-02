@@ -4,7 +4,7 @@
 
 **Current release line: v0.1.0 — Read-only monitoring prototype**
 
-SynoThermal v0.1 turns the verified ds10 hardware-discovery work into a small DSM package. The collector and dashboard run as the dedicated, unprivileged `synothermal` package user. There is no resident root daemon or root-running collector service. A single read-only HBA probe is installed as a hash-verified, root-owned file outside the replaceable package target; it is invoked only through ARC's administrator-controlled `spm-exec` grant.
+SynoThermal v0.1 turns the verified ds10 hardware-discovery work into a small DSM package. The collector and dashboard run as the dedicated, unprivileged `synothermal` package user. There is no resident root daemon or root-running collector service. A single read-only HBA probe is installed as a runtime ownership-checked file outside the replaceable package target; it is invoked only through ARC's administrator-controlled `spm-exec` grant.
 
 ## v0.1 scope
 
@@ -35,7 +35,7 @@ Requirements:
 - `nvme-cli` for NVMe telemetry (optional source)
 - ARC Control with the **SynoThermal** permission enabled in **Arc Control → Apps & Permissions** for NVMe and HBA telemetry (optional sources)
 
-DSM starts the complete service as the dedicated `synothermal` package user. ARC's package grant is used only for two fixed query paths: `nvme smart-log` against enumerated controller nodes, and `/bin/python3 -I /var/packages/SynoThermal/privileged/hba_mpi_temp_probe.py`. The root-run `postinst` and `postupgrade` hooks copy the probe outside `target`, verify its SHA-256 against a digest embedded in the SPK lifecycle scripts, and set the dedicated directory and file to `root:root` / `0755`. Commands are passed as argument arrays without a shell; executable, probe and all parent paths must be root-owned and not group/world writable. If ARC is absent or authorization is disabled, the affected source reports `arc_missing` or `authorization_required`; hwmon and synodisk continue independently.
+DSM starts the complete service as the dedicated `synothermal` package user. ARC's package grant is used only for two fixed query paths: `nvme smart-log` against enumerated controller nodes, and `/bin/python3 -I /var/packages/SynoThermal/scripts/hba_mpi_temp_probe.py`. The outer SPK scripts directory carries the standalone probe. DSM installs it alongside the lifecycle scripts. Runtime checks its installed ownership before use. Commands are passed as argument arrays without a shell; executable, probe and all parent paths must be root-owned and not group/world writable. If ARC is absent or authorization is disabled, the affected source reports `arc_missing` or `authorization_required`; hwmon and synodisk continue independently.
 
 The LSI MPI probe reads CONFIG PAGE HEADER and CONFIG PAGE READ CURRENT only. It does not issue configuration writes, resets, or firmware operations. The validated HBA scope is ds10 `host4` / `mpt2sas` / `/dev/mpt2ctl`; do not infer support for other controllers without separate validation.
 
@@ -50,7 +50,7 @@ sh -n packaging/scripts/start-stop-status
 sh scripts/build-spk.sh
 ~~~
 
-The output is written to `dist/SynoThermal-0.1.0-0008-noarch.spk`.
+The output is written to `dist/SynoThermal-0.1.0-0009-noarch.spk`.
 
 ### Install
 

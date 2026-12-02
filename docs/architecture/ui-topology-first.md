@@ -23,7 +23,7 @@
 
 ## Host layout profile
 
-The front-bay map is host-specific. The ds10 profile in `web/app.js` maps known DSM device paths to the previously validated Toploong physical bay numbers. The UI deliberately does not use `synodisk --enum` Slot ID because the current ds10 baseline reports `-1` for all devices.
+The front-bay map is host-specific. The ds10 profile in `web/app.js` uses the live synodisk Disk ID for the Toploong front bays (1–24) and internal SSD (25). The UI deliberately does not use `synodisk --enum` Slot ID because the current ds10 baseline reports `-1` for all devices.
 
 The ds10 profile currently classifies:
 

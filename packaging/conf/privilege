@@ -3,10 +3,5 @@
     "run-as": "package"
   },
   "username": "synothermal",
-  "groupname": "synothermal",
-  "ctrl-script": [
-    { "action": "postinst", "run-as": "root" },
-    { "action": "postupgrade", "run-as": "root" },
-    { "action": "postuninst", "run-as": "root" }
-  ]
+  "groupname": "synothermal"
 }

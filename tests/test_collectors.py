@@ -6,6 +6,7 @@ from unittest import mock
 from collectors import (
     ARC_SPM_EXEC,
     HardwareMonitor,
+    HBA_PROBE_PATH,
     classify_hwmon_temperature,
     collect_hba,
     collect_hwmon,
@@ -111,7 +112,7 @@ Board Temperature: Not present
         self.assertEqual(result["sensors"][0]["value"], 55)
         args = execute.call_args.args[0]
         self.assertEqual(args[:2], ["/bin/python3", "-I"])
-        self.assertTrue(args[2].endswith("/tools/hardware-audit/hba_mpi_temp_probe.py"))
+        self.assertEqual(args[2], HBA_PROBE_PATH)
 
     def test_spm_exec_receives_only_absolute_trusted_argv_without_shell(self):
         completed = mock.Mock(returncode=0, stdout="temperature : 38 C\n", stderr="")
@@ -180,6 +181,8 @@ Board Temperature: Not present
             fixtures = {
                 "temp1_input": "25000\n",
                 "temp1_label": "SYSTIN\n",
+                "temp7_input": "34500\n",
+                "temp7_label": "PECI Agent 0\n",
                 "fan2_input": "2303\n",
                 "pwm1": "153\n",
                 "pwm1_enable": "1\n",
@@ -190,6 +193,10 @@ Board Temperature: Not present
             result = collect_hwmon(root)
             self.assertEqual(result["sensors"][0]["value"], 25.0)
             self.assertEqual(result["sensors"][0]["status"], "unverified")
+            peci = next(sensor for sensor in result["sensors"] if sensor["label"] == "PECI Agent 0")
+            self.assertEqual(peci["value"], 34.5)
+            self.assertEqual(peci["group"], "cpu")
+            self.assertEqual(peci["status"], "valid")
             self.assertEqual(result["fans"][0]["rpm"], 2303)
             self.assertEqual(result["pwms"][0]["raw"], 153)
             self.assertEqual(result["pwms"][0]["percent"], 60.0)

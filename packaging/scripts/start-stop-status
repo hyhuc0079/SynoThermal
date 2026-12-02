@@ -1,0 +1,152 @@
+#!/bin/sh
+# DSM 7 privilege split:
+# - this lifecycle script runs as root for start/stop/status (conf/privilege)
+# - the telemetry collector runs as root but has no network listener
+# - the HTTP dashboard is explicitly launched as the synothermal package user
+
+PKG_NAME="SynoThermal"
+PKG_USER="synothermal"
+PKG_DIR="/var/packages/${PKG_NAME}/target"
+VAR_DIR="/var/packages/${PKG_NAME}/var"
+RUN_DIR="${VAR_DIR}/run"
+LOG_DIR="${VAR_DIR}/log"
+COLLECTOR_PID_FILE="${RUN_DIR}/collector.pid"
+SERVER_PID_FILE="${RUN_DIR}/server.pid"
+STATE_FILE="${VAR_DIR}/telemetry.json"
+COLLECTOR_LOG="${LOG_DIR}/collector.log"
+SERVER_LOG="${LOG_DIR}/server.log"
+PORT="8765"
+
+find_python() {
+    command -v python3 2>/dev/null && return 0
+    for candidate in /bin/python3 /usr/bin/python3 /usr/local/bin/python3; do
+        if [ -x "$candidate" ]; then
+            echo "$candidate"
+            return 0
+        fi
+    done
+    return 1
+}
+
+is_running() {
+    pid_file=$1
+    expected_path=$2
+    [ -r "$pid_file" ] || return 1
+    pid=$(cat "$pid_file" 2>/dev/null)
+    case "$pid" in
+        ""|*[!0-9]*) return 1 ;;
+    esac
+    kill -0 "$pid" 2>/dev/null || return 1
+    [ -r "/proc/$pid/cmdline" ] || return 1
+    command_line=$(tr '\000' ' ' < "/proc/$pid/cmdline" 2>/dev/null)
+    case "$command_line" in
+        *"$expected_path"*) return 0 ;;
+        *) return 1 ;;
+    esac
+}
+
+stop_one() {
+    pid_file=$1
+    expected_path=$2
+    if ! is_running "$pid_file" "$expected_path"; then
+        rm -f "$pid_file"
+        return 0
+    fi
+
+    pid=$(cat "$pid_file")
+    kill -TERM "$pid" 2>/dev/null || true
+    count=0
+    while is_running "$pid_file" "$expected_path" && [ "$count" -lt 20 ]; do
+        sleep 1
+        count=$((count + 1))
+    done
+    if is_running "$pid_file" "$expected_path"; then
+        # Re-verify the PID command line before escalating to SIGKILL.
+        kill -KILL "$pid" 2>/dev/null || true
+    fi
+    rm -f "$pid_file"
+    return 0
+}
+
+start_service() {
+    python_bin=$(find_python) || {
+        echo "ERROR: Python 3 is required but was not found." >&2
+        exit 1
+    }
+    [ -r "$PKG_DIR/server.py" ] && [ -r "$PKG_DIR/privileged_collector.py" ] || {
+        echo "ERROR: package files are missing at $PKG_DIR." >&2
+        exit 1
+    }
+    mkdir -p "$RUN_DIR" "$LOG_DIR" || exit 1
+    chown "$PKG_USER:$PKG_USER" "$VAR_DIR" "$RUN_DIR" "$LOG_DIR" || exit 1
+    chmod 750 "$VAR_DIR" "$RUN_DIR" "$LOG_DIR"
+
+    if ! is_running "$COLLECTOR_PID_FILE" "$PKG_DIR/privileged_collector.py"; then
+        rm -f "$COLLECTOR_PID_FILE"
+        umask 022
+        nohup "$python_bin" "$PKG_DIR/privileged_collector.py" \
+            --state-file "$STATE_FILE" \
+            >> "$COLLECTOR_LOG" 2>&1 </dev/null &
+        collector_pid=$!
+        echo "$collector_pid" > "$COLLECTOR_PID_FILE"
+    fi
+
+    if ! is_running "$SERVER_PID_FILE" "$PKG_DIR/server.py"; then
+        rm -f "$SERVER_PID_FILE"
+        command -v su >/dev/null 2>&1 || {
+            echo "ERROR: su is required to launch the unprivileged dashboard." >&2
+            stop_one "$COLLECTOR_PID_FILE" "$PKG_DIR/privileged_collector.py"
+            exit 1
+        }
+        server_command="umask 027; nohup \"$python_bin\" \"$PKG_DIR/server.py\" --host 0.0.0.0 --port \"$PORT\" --state-file \"$STATE_FILE\" >> \"$SERVER_LOG\" 2>&1 </dev/null & echo \$! > \"$SERVER_PID_FILE\""
+        su -s /bin/sh -c "$server_command" "$PKG_USER" || {
+            echo "ERROR: failed to launch dashboard as $PKG_USER." >&2
+            stop_one "$COLLECTOR_PID_FILE" "$PKG_DIR/privileged_collector.py"
+            exit 1
+        }
+    fi
+
+    sleep 2
+    if is_running "$COLLECTOR_PID_FILE" "$PKG_DIR/privileged_collector.py" \
+        && is_running "$SERVER_PID_FILE" "$PKG_DIR/server.py"; then
+        echo "SynoThermal started. Dashboard port $PORT; collector and dashboard are separate processes."
+        exit 0
+    fi
+
+    echo "ERROR: SynoThermal failed to start. See $COLLECTOR_LOG and $SERVER_LOG." >&2
+    stop_one "$SERVER_PID_FILE" "$PKG_DIR/server.py"
+    stop_one "$COLLECTOR_PID_FILE" "$PKG_DIR/privileged_collector.py"
+    exit 1
+}
+
+stop_service() {
+    stop_one "$SERVER_PID_FILE" "$PKG_DIR/server.py"
+    stop_one "$COLLECTOR_PID_FILE" "$PKG_DIR/privileged_collector.py"
+    echo "SynoThermal stopped."
+}
+
+case "$1" in
+    start)
+        start_service
+        ;;
+    stop)
+        stop_service
+        ;;
+    status)
+        if is_running "$COLLECTOR_PID_FILE" "$PKG_DIR/privileged_collector.py" \
+            && is_running "$SERVER_PID_FILE" "$PKG_DIR/server.py"; then
+            echo "SynoThermal is running (collector + unprivileged dashboard)."
+            exit 0
+        fi
+        echo "SynoThermal is stopped or partially running."
+        exit 3
+        ;;
+    log)
+        [ -r "$COLLECTOR_LOG" ] && tail -n 60 "$COLLECTOR_LOG"
+        [ -r "$SERVER_LOG" ] && tail -n 60 "$SERVER_LOG"
+        ;;
+    *)
+        echo "Usage: $0 {start|stop|status|log}"
+        exit 1
+        ;;
+esac

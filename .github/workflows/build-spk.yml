@@ -1,0 +1,66 @@
+name: Test and build DSM package
+
+on:
+  push:
+    branches:
+      - main
+      - "feat/**"
+      - "fix/**"
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test-and-package:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Compile Python sources
+        run: python -m py_compile src/*.py
+
+      - name: Run unit tests
+        env:
+          PYTHONPATH: src
+        run: python -m unittest discover -s tests -v
+
+      - name: Validate lifecycle scripts
+        run: |
+          sh -n packaging/scripts/start-stop-status
+          sh -n packaging/scripts/postinst
+          sh -n packaging/scripts/postuninst
+          sh -n scripts/build-spk.sh
+          python -m json.tool packaging/conf/privilege >/dev/null
+          python -m json.tool packaging/conf/resource >/dev/null
+
+      - name: Build SPK
+        run: sh scripts/build-spk.sh
+
+      - name: Validate SPK archive
+        run: |
+          tar -tf dist/*.spk
+          tar -xOf dist/*.spk INFO
+          mkdir -p /tmp/synothermal-spk-check
+          tar -xf dist/*.spk -C /tmp/synothermal-spk-check
+          tar -tzf /tmp/synothermal-spk-check/package.tgz
+          tar -tzf /tmp/synothermal-spk-check/package.tgz | grep -F "port_conf/SynoThermal.sc"
+          tar -tf dist/*.spk | grep -Fx "conf/privilege"
+          tar -tf dist/*.spk | grep -Fx "conf/resource"
+
+      - name: Upload DSM package
+        uses: actions/upload-artifact@v4
+        with:
+          name: SynoThermal-v0.1.0-SPK
+          path: dist/*.spk
+          if-no-files-found: error
+          retention-days: 30

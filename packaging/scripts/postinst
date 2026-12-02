@@ -1,0 +1,8 @@
+#!/bin/sh
+set -eu
+mkdir -p /var/packages/SynoThermal/var/run
+mkdir -p /var/packages/SynoThermal/var/log
+chmod 750 /var/packages/SynoThermal/var
+chmod 750 /var/packages/SynoThermal/var/run
+chmod 750 /var/packages/SynoThermal/var/log
+exit 0

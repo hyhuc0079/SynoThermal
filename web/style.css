@@ -330,3 +330,22 @@ td strong { color: var(--text); font-weight: 700; }
   .source-grid { grid-template-columns: 1fr; }
 }
 body.drawer-open { overflow: hidden; }
+
+/* Physical bay labels stay legible in the four-column chassis layout. */
+.bay { display: grid; grid-template-columns: auto 1fr; align-content: center; align-items: center; justify-items: start; column-gap: 5px; padding: 9px; }
+.bay-number { font-size: clamp(15px, 2vw, 23px); font-weight: 750; color: inherit; }
+.bay svg { justify-self: end; opacity: .7; }
+.bay-temp { font-size: 13px; }
+.bay-temp, .bay-model { grid-column: 1 / -1; }
+.heat-0 { --heat-bg: #e4f4ea; --heat-ink: #185f40; }
+.heat-1 { --heat-bg: #eaf3d6; --heat-ink: #405e17; }
+.heat-2 { --heat-bg: #f5efc8; --heat-ink: #66550e; }
+.heat-3 { --heat-bg: #fbe9cc; --heat-ink: #79480c; }
+.heat-4 { --heat-bg: #fbe0c9; --heat-ink: #843f15; }
+.heat-5 { --heat-bg: #fbd6c8; --heat-ink: #85381f; }
+.heat-peak { --heat-bg: #f9dddd; --heat-ink: #922c34; }
+.bay.occupied[class*="heat-"], .summary-item.heat-peak, .device-card[class*="heat-"] {
+  background: var(--heat-bg); color: var(--heat-ink);
+}
+.summary-item.heat-peak strong, .device-card[class*="heat-"] .device-temp { color: var(--heat-ink); }
+.detail-chart { height: 180px; }

@@ -50,7 +50,7 @@ sh -n packaging/scripts/start-stop-status
 sh scripts/build-spk.sh
 ~~~
 
-The output is written to `dist/SynoThermal-0.1.0-0010-noarch.spk`.
+The output is written to `dist/SynoThermal-0.1.0-0011-noarch.spk`.
 
 ### Install
 
@@ -126,3 +126,5 @@ See `docs/hardware-discovery/2026-12-03-ds10-baseline.md` for the tested interfa
 ## License
 
 GPL-3.0.
+
+On ds10, NCT6798 SYSTIN is a candidate board temperature. Its physical location remains unverified. The UI displays its reading and channel name; the API preserves the quality flag. Disk heat colors compare current valid SATA readings. Red marks the warmest disk, including ties.

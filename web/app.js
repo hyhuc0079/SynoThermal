@@ -93,7 +93,11 @@ function tempText(sensor, digits = 1) {
   if (!sensor || sensor.value == null || sensor.status === "unavailable" || sensor.status === "read_error" || sensor.status === "fault") return "N/A";
   return fmt(sensor.value, digits) + "°C";
 }
+function hideBoardQualifier(sensor) {
+  return sensor && sensor.device === "nct6798" && sensor.channel === "temp1" && sensor.status === "unverified";
+}
 function valueState(sensor) {
+  if (hideBoardQualifier(sensor)) return "";
   if (!sensor || sensor.value == null) return "state-unavailable";
   if (["unverified", "suspect", "stale", "authorization_required"].includes(sensor.status)) return "state-warning";
   if (sensor.status !== "valid") return "state-unavailable";
@@ -113,6 +117,12 @@ function getHottestDisk(disks) {
   return (disks || []).filter((disk) => disk.temperature_c != null && disk.status === "valid")
     .sort((a, b) => b.temperature_c - a.temperature_c)[0] || null;
 }
+function diskHeat(disk, hottest) {
+  if (!disk || disk.status !== "valid" || !Number.isFinite(disk.temperature_c)) return "";
+  if (hottest && disk.temperature_c === hottest.temperature_c) return "heat-peak";
+  const band = Math.max(0, Math.min(5, Math.floor((disk.temperature_c - 32) / 2)));
+  return "heat-" + band;
+}
 function setText(id, value) {
   const node = $(id);
   if (node) node.textContent = value == null ? "" : String(value);
@@ -131,12 +141,18 @@ function renderSummary(snapshot) {
   setText("summary-cpu", tempText(cpu));
   setText("summary-cpu-meta", cpu ? cpu.label + (cpu.status === "unverified" ? " · 待验证" : "") : "coretemp · 未读取");
   setText("summary-board", tempText(board));
-  setText("summary-board-meta", board ? board.label + (board.status === "unverified" ? " · 待验证" : "") : "NCT6798 · 未读取");
+  setText("summary-board-meta", board ? board.label : "NCT6798 · 未读取");
   setText("summary-hba", tempText(hba));
   const hbaSource = sourceStatus(snapshot, "hba");
   setText("summary-hba-meta", hba ? hba.label : ("MPI IO Unit Page 7 · " + statusLabel(hbaSource.status)));
-  setText("summary-disk", hottest ? diskTemp(hottest) : "N/A");
-  setText("summary-disk-meta", hottest ? hottest.path + " · " + hottest.model : "暂无有效磁盘温度");
+  const profile = getProfile(snapshot.host, snapshot.disks || []);
+  const bay = hottest && profile.frontBayByPath[hottest.path];
+  const location = bay ? bay + " 号槽位" : hottest && (profile.internalDiskPaths.includes(hottest.path) ? "内置 SSD" : hottest.path);
+  setText("summary-disk", hottest ? location + " · " + diskTemp(hottest) : "N/A");
+  const summary = $("summary-disk").parentElement;
+  summary.className = "summary-item " + diskHeat(hottest, hottest);
+  summary.dataset.detailType = hottest ? "disk" : "component";
+  summary.dataset.detailId = hottest ? hottest.path : "storage";
 
   [["summary-cpu", cpu], ["summary-board", board], ["summary-hba", hba]].forEach(([id, sensor]) => {
     const node = $(id);
@@ -166,7 +182,7 @@ function renderComponentNode(id, title, iconName, sensor, meta, statusText) {
     '<span class="node-name">' + esc(title) + '</span>' +
     '<strong class="node-value ' + state + '">' + esc(value) + '</strong>' +
     '<span class="node-meta">' + esc(meta || stateLine) + '</span>' +
-    (sensor && ["unverified", "stale", "authorization_required", "arc_missing"].includes(sensor.status) ? '<span class="node-status">' + tag(sensor.status) + '</span>' : ''),
+    (sensor && !hideBoardQualifier(sensor) && ["unverified", "stale", "authorization_required", "arc_missing"].includes(sensor.status) ? '<span class="node-status">' + tag(sensor.status) + '</span>' : ''),
     "component-node");
 }
 function renderComponents(snapshot) {
@@ -183,13 +199,13 @@ function renderComponents(snapshot) {
   $("component-grid").setAttribute("data-board-channel-count", String(boardChannels));
 }
 
-function renderDiskCard(disk, iconName) {
+function renderDiskCard(disk, iconName, hottest) {
   const state = ["suspect", "stale"].includes(disk.status) ? "state-warning" : (disk.temperature_c == null ? "state-unavailable" : "");
   return detailButton("disk", disk.path,
     '<span class="device-icon">' + icon(iconName || "disk") + '</span>' +
     '<span class="device-copy"><strong>' + esc(disk.model || disk.path) + '</strong><small>' + esc(disk.path) + ' · ' + esc(disk.capacity || "容量未知") + '</small></span>' +
     '<strong class="device-temp ' + state + '">' + esc(diskTemp(disk)) + '</strong>',
-    "device-card");
+    "device-card " + diskHeat(disk, hottest));
 }
 function renderNvmeCard(sensor) {
   return detailButton("sensor", sensor.id,
@@ -198,7 +214,7 @@ function renderNvmeCard(sensor) {
     '<strong class="device-temp ' + valueState(sensor) + '">' + esc(tempText(sensor, 0)) + '</strong>',
     "device-card");
 }
-function renderBay(disk, bay) {
+function renderBay(disk, bay, hottest) {
   if (!disk) {
     return detailButton("bay", String(bay), '<span class="bay-number">' + String(bay).padStart(2, "0") + '</span>' + icon("disk") + '<span class="bay-temp">—</span>', "bay empty");
   }
@@ -206,7 +222,7 @@ function renderBay(disk, bay) {
   return detailButton("disk", disk.path,
     '<span class="bay-number">' + String(bay).padStart(2, "0") + '</span>' + icon("disk") +
     '<span class="bay-temp">' + esc(diskTemp(disk)) + '</span><span class="bay-model">' + esc(disk.model || disk.path) + '</span>',
-    "bay " + state);
+    "bay " + state + " " + diskHeat(disk, hottest));
 }
 function renderStorage(snapshot) {
   const disks = snapshot.disks || [];
@@ -228,6 +244,7 @@ function renderStorage(snapshot) {
     else unplacedNvme.push(sensor);
   });
 
+  const hottest = getHottestDisk(disks);
   const bayMap = {};
   frontDisks.forEach((disk) => { bayMap[Number(bayByPath[disk.path])] = disk; });
   const occupiedCount = frontDisks.length;
@@ -235,9 +252,9 @@ function renderStorage(snapshot) {
   setText("front-panel-meta", profile.frontBays
     ? "DS10 · Toploong 24-bay 物理映射"
     : "尚未配置此主机的物理盘位映射");
-  $("front-bays").innerHTML = Array.from({ length: 24 }, (_, index) => renderBay(bayMap[index + 1], index + 1)).join("");
+  $("front-bays").innerHTML = Array.from({ length: 24 }, (_, index) => renderBay(bayMap[index + 1], index + 1, hottest)).join("");
 
-  const internalItems = internalDisks.map((disk) => renderDiskCard(disk, "disk")).concat(internalNvme.map(renderNvmeCard));
+  const internalItems = internalDisks.map((disk) => renderDiskCard(disk, "disk", hottest)).concat(internalNvme.map(renderNvmeCard));
   $("internal-ssd-count").textContent = String(internalItems.length);
   $("internal-ssds").innerHTML = internalItems.length ? internalItems.join("") : '<div class="empty-device">尚未发现已配置的内置 SSD</div>';
 
@@ -347,7 +364,7 @@ function renderSensorRows(sensors) {
     const detail = [sensor.device, sensor.channel].filter(Boolean).join(" / ");
     const value = sensor.value == null ? "N/A" : fmt(sensor.value, 1) + "°C";
     return '<tr><td>' + esc(category) + '</td><td><strong>' + esc(sensor.label) + '</strong></td>' +
-      '<td class="value-cell">' + esc(value) + '</td><td>' + tag(sensor.status) + '</td>' +
+      '<td class="value-cell">' + esc(value) + '</td><td>' + (hideBoardQualifier(sensor) ? '—' : tag(sensor.status)) + '</td>' +
       '<td>' + esc(sensor.source || "") + ' · ' + esc(detail) + '</td></tr>';
   }).join("");
 }
@@ -408,6 +425,7 @@ function drawChart(canvas, samples, series, mode) {
 let lastSnapshot = null;
 let lastSamples = [];
 function renderCharts(snapshot, samples) {
+  renderDetailChart();
   const sensors = snapshot.sensors || [];
   const preferred = [
     findSensor(sensors, (s) => s.group === "cpu" && /package/i.test(s.label)),
@@ -451,7 +469,7 @@ function detailRows(items) {
 function sensorDetail(sensor) {
   return detailSection("Sensor reading", '<div class="detail-grid">' +
     detailField("当前读数", sensor.value == null ? "N/A" : fmt(sensor.value, 1) + " °C") +
-    detailField("质量状态", statusLabel(sensor.status)) +
+    (hideBoardQualifier(sensor) ? "" : detailField("质量状态", statusLabel(sensor.status))) +
     detailField("传感器来源", sensor.source) +
     detailField("硬件类别", sensor.group) +
     detailField("设备", sensor.device) +
@@ -469,11 +487,13 @@ function openDetails(type, id) {
   const fans = snapshot.fans || [];
   const pwms = snapshot.pwms || [];
   const profile = getProfile(snapshot.host, snapshot.disks || []);
+  let trend = null;
   let title = "设备详情", subtitle = "", body = "";
 
   if (type === "component") {
     if (id === "cpu") {
       const items = sensors.filter((sensor) => sensor.group === "cpu");
+      trend = items.find((sensor) => /package/i.test(sensor.label)) || items[0];
       title = "CPU"; subtitle = "coretemp / PECI · 处理器温度遥测";
       body = detailSection("CPU sensors", items.length ? items.map((sensor) => '<div class="detail-row"><span>' + esc(sensor.label) + '</span><strong>' + esc(tempText(sensor)) + ' · ' + esc(statusLabel(sensor.status)) + '</strong></div>').join("") : '<div class="detail-callout">当前没有可用的 CPU 温度传感器。</div>');
     } else if (id === "ram") {
@@ -482,12 +502,14 @@ function openDetails(type, id) {
         detailSection("Discovery", detailRows([["采集状态", "未发现温度传感器"], ["当前版本", "只读监控"], ["后续", "如发现有效 TSOD / SPD 温度路径再接入"]]));
     } else if (id === "board") {
       const items = sensors.filter((sensor) => sensor.device === "nct6798" && sensor.group === "board");
+      trend = items.find((sensor) => sensor.channel === "temp1");
       title = "Motherboard"; subtitle = "NCT6798 Super I/O · 主板传感器";
-      body = detailSection("Board sensors", items.length ? items.map((sensor) => '<div class="detail-row"><span>' + esc(sensor.label + " · " + sensor.channel) + '</span><strong>' + esc(tempText(sensor)) + ' · ' + esc(statusLabel(sensor.status)) + '</strong></div>').join("") : '<div class="detail-callout">NCT6798 传感器尚未读取。</div>') +
+      body = detailSection("Board sensors", items.length ? items.map((sensor) => '<div class="detail-row"><span>' + esc(sensor.label + " · " + sensor.channel) + '</span><strong>' + esc(tempText(sensor)) + (hideBoardQualifier(sensor) ? '' : ' · ' + esc(statusLabel(sensor.status))) + '</strong></div>').join("") : '<div class="detail-callout">NCT6798 传感器尚未读取。</div>') +
         detailSection("PCH", '<div class="detail-callout warning">PCH 是主板芯片组（传统称南桥）。当前 PCH_CHIP_* / PCH_CPU_* 通道读数为 0 或不可用，尚不能作为真实温度使用。</div>');
     } else if (id === "hba") {
       const items = sensors.filter((sensor) => sensor.group === "hba");
       const source = sourceStatus(snapshot, "hba");
+      trend = items[0];
       title = "LSI HBA"; subtitle = "LSI SAS2308 · 9207-8i";
       body = detailSection("Controller", '<div class="detail-grid">' + detailField("型号", "LSI 9207-8i") + detailField("芯片", "SAS2308") + detailField("PCI ID", "1000:0087") + detailField("采集方式", "MPI IO Unit Page 7") + '</div>') +
         detailSection("Temperature", items.length ? items.map((sensor) => '<div class="detail-row"><span>' + esc(sensor.label) + '</span><strong>' + esc(tempText(sensor)) + ' · ' + esc(statusLabel(sensor.status)) + ' · 最近成功 ' + esc(sensor.last_success_at ? new Date(sensor.last_success_at).toLocaleTimeString() : "无") + '</strong></div>').join("") : '<div class="detail-callout warning">当前服务未取得 HBA 温度。' + esc(source.error || "采集数据不可用") + '</div>') +
@@ -500,6 +522,7 @@ function openDetails(type, id) {
   } else if (type === "disk") {
     const disk = disks.find((item) => item.path === id);
     if (!disk) return;
+    trend = sensors.find((sensor) => sensor.id === "disk:" + disk.path);
     title = disk.model || disk.path; subtitle = disk.path;
     const placement = profile.internalDiskPaths.includes(disk.path) ? "Internal SSD" :
       (profile.frontBayByPath[disk.path] ? "Front Bay " + profile.frontBayByPath[disk.path] : "物理位置待配置");
@@ -515,6 +538,7 @@ function openDetails(type, id) {
     const sensor = sensors.find((item) => item.id === id);
     if (!sensor) return;
     title = sensor.detail || sensor.label; subtitle = sensor.device + " · " + sensor.channel;
+    trend = sensor;
     body = sensorDetail(sensor);
   } else if (type === "bay") {
     const bay = Number(id);
@@ -536,12 +560,24 @@ function openDetails(type, id) {
       detailSection("PWM readback", pwms.length ? pwms.map((pwm) => '<div class="detail-row"><span>' + esc(pwm.device + " / " + pwm.channel) + '</span><strong>' + esc(pwm.raw + "/255 · " + (pwm.percent == null ? "—" : fmt(pwm.percent, 1) + "%")) + '</strong></div>').join("") : '<div class="detail-callout">尚未发现 PWM 读数。</div>') +
       '<div class="detail-callout warning">物理风扇与 NCT6798 通道的对应关系尚未完成验证，因此不会把任意 RPM / PWM 读数错误归属到此分区。</div>';
   }
+  if (trend) {
+    body += detailSection("最近 15 分钟 · " + trend.label + " (°C)",
+      '<div class="chart-wrap detail-chart"><canvas id="detail-chart" data-sensor="' + esc(trend.id) + '" aria-label="最近温度趋势"></canvas><span id="detail-empty" class="chart-empty">等待有效采样</span></div>');
+  }
   setText("drawer-title", title);
   setText("drawer-subtitle", subtitle);
   $("drawer-content").innerHTML = body || '<div class="detail-callout">暂无更多详情。</div>';
   $("drawer-backdrop").hidden = false;
   document.body.classList.add("drawer-open");
+  renderDetailChart();
   $("drawer-close").focus();
+}
+function renderDetailChart() {
+  const canvas = $("detail-chart");
+  if (!canvas || $("drawer-backdrop").hidden) return;
+  const values = lastSamples.map((sample) => sample.values && sample.values[canvas.dataset.sensor]);
+  const drawn = drawChart(canvas, lastSamples, [{ color: COLORS[0], values }], "temp");
+  $("detail-empty").style.display = drawn ? "none" : "grid";
 }
 function closeDetails() {
   $("drawer-backdrop").hidden = true;

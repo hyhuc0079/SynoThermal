@@ -3,176 +3,334 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="color-scheme" content="dark">
+  <meta name="color-scheme" content="light">
   <title>SynoThermal · Hardware Monitor</title>
   <link rel="stylesheet" href="/style.css">
   <script src="/app.js" defer></script>
 </head>
 <body>
-  <div class="shell">
+  <div class="app-shell">
     <header class="topbar">
-      <div class="brand">
-        <div class="brand-mark">ST</div>
-        <div>
-          <div class="brand-name">SynoThermal</div>
-          <div class="brand-subtitle">DSM HARDWARE MONITOR</div>
-        </div>
-      </div>
+      <a class="brand" href="/" aria-label="SynoThermal 首页">
+        <span class="brand-mark">ST</span>
+        <span class="brand-copy">
+          <strong>SynoThermal</strong>
+          <small>DSM HARDWARE MONITOR</small>
+        </span>
+      </a>
+      <nav class="main-nav" aria-label="主导航">
+        <button class="nav-button active" type="button" data-page="overview">总览</button>
+        <button class="nav-button" type="button" data-page="cooling">散热分区</button>
+        <button class="nav-button" type="button" data-page="sensors">传感器</button>
+        <button class="nav-button" type="button" data-page="diagnostics">诊断</button>
+      </nav>
       <div class="header-actions">
-        <span class="mode-pill"><span class="mode-dot"></span>READ-ONLY · v0.1.0</span>
-        <button id="refresh" class="refresh-button" type="button" title="Refresh now">↻ <span>刷新</span></button>
+        <span class="mode-pill"><span class="mode-dot"></span>READ ONLY · v0.1</span>
+        <button id="refresh" class="refresh-button" type="button" title="立即刷新">
+          <span class="refresh-icon" aria-hidden="true">↻</span><span>刷新</span>
+        </button>
       </div>
     </header>
 
     <main>
-      <section class="intro">
-        <div>
-          <div class="eyebrow">SYSTEM OVERVIEW</div>
-          <h1>硬件状态</h1>
-          <p id="host-line">正在读取 DSM 主机信息…</p>
-        </div>
-        <div class="updated">
-          <span class="updated-label">最近更新</span>
-          <strong id="updated-at">等待采集</strong>
-          <span id="server-status" class="connection-status pending">连接中</span>
-        </div>
-      </section>
-
-      <section class="kpi-grid" aria-label="Key temperatures">
-        <article class="kpi-card accent-cyan">
-          <div class="kpi-label">CPU PACKAGE</div>
-          <div class="kpi-value" id="kpi-cpu">—<small>°C</small></div>
-          <div class="kpi-foot" id="kpi-cpu-sub">coretemp</div>
-        </article>
-        <article class="kpi-card accent-violet">
-          <div class="kpi-label">MAINBOARD</div>
-          <div class="kpi-value" id="kpi-board">—<small>°C</small></div>
-          <div class="kpi-foot" id="kpi-board-sub">NCT6798 · SYSTIN</div>
-        </article>
-        <article class="kpi-card accent-amber">
-          <div class="kpi-label">HBA IOC</div>
-          <div class="kpi-value" id="kpi-hba">—<small>°C</small></div>
-          <div class="kpi-foot" id="kpi-hba-sub">MPI IO Unit Page 7</div>
-        </article>
-        <article class="kpi-card accent-green">
-          <div class="kpi-label">HOTTEST DISK</div>
-          <div class="kpi-value" id="kpi-disk">—<small>°C</small></div>
-          <div class="kpi-foot" id="kpi-disk-sub">SATA / Synology</div>
-        </article>
-      </section>
-
-      <section class="panel chart-panel">
-        <div class="section-heading">
+      <section id="page-overview" class="page active" aria-labelledby="overview-title">
+        <div class="page-heading">
           <div>
-            <div class="eyebrow">LIVE TELEMETRY</div>
-            <h2>温度趋势</h2>
+            <div class="eyebrow">SYSTEM OVERVIEW</div>
+            <h1 id="overview-title">硬件总览</h1>
+            <p id="host-line">正在读取 DSM 主机信息…</p>
           </div>
-          <span class="subtle">内存环形缓存 · 最近 15 分钟</span>
+          <div class="updated-block">
+            <span>最近更新</span>
+            <strong id="updated-at">等待采集</strong>
+            <span id="server-status" class="connection-status pending">连接中</span>
+          </div>
         </div>
-        <div class="chart-wrap">
-          <canvas id="temp-chart" aria-label="Temperature history chart"></canvas>
-          <div id="temp-chart-empty" class="chart-empty">正在积累温度采样…</div>
-        </div>
-        <div id="temp-legend" class="legend"></div>
+
+        <section class="summary-strip" aria-label="系统摘要">
+          <button class="summary-item" type="button" data-detail-type="component" data-detail-id="cpu">
+            <span class="summary-label">CPU PACKAGE</span>
+            <strong id="summary-cpu">—</strong>
+            <small id="summary-cpu-meta">coretemp</small>
+          </button>
+          <button class="summary-item" type="button" data-detail-type="component" data-detail-id="board">
+            <span class="summary-label">MOTHERBOARD</span>
+            <strong id="summary-board">—</strong>
+            <small id="summary-board-meta">NCT6798 · SYSTIN</small>
+          </button>
+          <button class="summary-item" type="button" data-detail-type="component" data-detail-id="hba">
+            <span class="summary-label">HBA IOC</span>
+            <strong id="summary-hba">N/A</strong>
+            <small id="summary-hba-meta">LSI MPI Page 7</small>
+          </button>
+          <button class="summary-item" type="button" data-detail-type="component" data-detail-id="storage">
+            <span class="summary-label">HOTTEST DISK</span>
+            <strong id="summary-disk">—</strong>
+          </button>
+        </section>
+
+        <section class="topology-board">
+          <div class="board-heading">
+            <div>
+              <div class="eyebrow">HARDWARE TOPOLOGY</div>
+              <h2>服务器硬件布局</h2>
+            </div>
+            <span class="board-caption">点击硬件查看详细信息</span>
+          </div>
+
+          <section class="hardware-group" aria-labelledby="system-components-title">
+            <div class="group-heading">
+              <span class="group-index">01</span>
+              <div>
+                <h3 id="system-components-title">SYSTEM COMPONENTS</h3>
+                <p>核心硬件与板载传感器</p>
+              </div>
+            </div>
+            <div id="component-grid" class="component-grid">
+              <div class="loading-state">正在读取硬件状态…</div>
+            </div>
+          </section>
+
+          <section class="hardware-group storage-group" aria-labelledby="storage-title">
+            <div class="group-heading">
+              <span class="group-index">02</span>
+              <div>
+                <h3 id="storage-title">STORAGE DEVICES</h3>
+                <p>按物理位置与安装形态组织存储设备</p>
+              </div>
+            </div>
+
+            <section class="storage-subgroup" aria-labelledby="front-panel-title">
+              <div class="subgroup-heading">
+                <div>
+                  <h4 id="front-panel-title">FRONT PANEL <span>· 24 BAY</span></h4>
+                  <p id="front-panel-meta">前置硬盘仓</p>
+                </div>
+                <span id="front-panel-count" class="subgroup-count">— / 24</span>
+              </div>
+              <div id="front-bays" class="bay-grid" aria-label="24 个前置盘位">
+                <div class="loading-state">等待磁盘数据</div>
+              </div>
+            </section>
+
+            <div class="storage-columns">
+              <section class="storage-subgroup" aria-labelledby="internal-ssd-title">
+                <div class="subgroup-heading">
+                  <div>
+                    <h4 id="internal-ssd-title">INTERNAL SSD</h4>
+                    <p>板载 SATA / U.2 等内置设备</p>
+                  </div>
+                  <span id="internal-ssd-count" class="subgroup-count">0</span>
+                </div>
+                <div id="internal-ssds" class="device-list">
+                  <div class="empty-device">等待设备数据</div>
+                </div>
+              </section>
+
+              <section class="storage-subgroup" aria-labelledby="m2-ssd-title">
+                <div class="subgroup-heading">
+                  <div>
+                    <h4 id="m2-ssd-title">M.2 SSD</h4>
+                    <p>M.2 插槽设备</p>
+                  </div>
+                  <span id="m2-ssd-count" class="subgroup-count">0</span>
+                </div>
+                <div id="m2-ssds" class="device-list">
+                  <div class="empty-device">等待设备数据</div>
+                </div>
+              </section>
+            </div>
+            <div id="unmapped-storage" class="unmapped-storage" hidden></div>
+          </section>
+
+          <section class="hardware-group cooling-group" aria-labelledby="cooling-zones-title">
+            <div class="group-heading">
+              <span class="group-index">03</span>
+              <div>
+                <h3 id="cooling-zones-title">COOLING ZONES</h3>
+                <p>物理风扇分组与散热职责</p>
+              </div>
+              <button class="text-link" type="button" data-go-page="cooling">查看散热详情 →</button>
+            </div>
+            <div id="overview-zones" class="zone-grid">
+              <div class="loading-state">等待风扇数据</div>
+            </div>
+          </section>
+
+          <section class="overview-health">
+            <div class="health-heading">
+              <div>
+                <strong>Collector 状态</strong>
+                <span>数据采集服务健康度</span>
+              </div>
+              <span id="health-summary" class="health-summary">等待采集</span>
+            </div>
+            <div id="overview-source-chips" class="source-chips"></div>
+          </section>
+        </section>
       </section>
 
-      <section class="panel chart-panel">
-        <div class="section-heading">
+      <section id="page-cooling" class="page" aria-labelledby="cooling-page-title" hidden>
+        <div class="page-heading">
           <div>
-            <div class="eyebrow">FAN TELEMETRY</div>
-            <h2>风扇转速趋势</h2>
+            <div class="eyebrow">COOLING MANAGEMENT</div>
+            <h1 id="cooling-page-title">散热分区</h1>
+            <p>查看物理风扇组、转速反馈与 PWM 只读状态。</p>
           </div>
-          <span class="subtle">仅展示有有效转速反馈的通道</span>
+          <span class="read-only-note">当前版本仅监控，不执行调速</span>
         </div>
-        <div class="chart-wrap">
-          <canvas id="fan-chart" aria-label="Fan RPM history chart"></canvas>
-          <div id="fan-chart-empty" class="chart-empty">尚未采集到有效转速反馈</div>
-        </div>
-        <div id="fan-legend" class="legend"></div>
-      </section>
-
-      <section class="panel">
-        <div class="section-heading">
-          <div>
-            <div class="eyebrow">SENSOR INVENTORY</div>
-            <h2>温度传感器</h2>
-          </div>
-          <span class="subtle" id="sensor-count">— 个通道</span>
-        </div>
-        <div id="sensor-grid" class="sensor-grid">
-          <div class="empty-state">等待传感器数据</div>
-        </div>
-      </section>
-
-      <section class="two-column">
-        <article class="panel">
+        <div id="cooling-detail-zones" class="zone-detail-grid"></div>
+        <section class="panel">
           <div class="section-heading">
             <div>
-              <div class="eyebrow">FAN TACHOMETERS</div>
-              <h2>风扇转速</h2>
+              <div class="eyebrow">FAN TELEMETRY</div>
+              <h2>风扇转速趋势</h2>
             </div>
-            <span class="subtle" id="fan-count">— 个通道</span>
+            <span class="subtle">仅绘制有有效转速反馈的通道</span>
           </div>
-          <div class="table-scroll">
-            <table>
-              <thead><tr><th>控制器 / 通道</th><th>转速</th><th>状态</th></tr></thead>
-              <tbody id="fan-rows"><tr><td colspan="3" class="empty-cell">等待数据</td></tr></tbody>
-            </table>
+          <div class="chart-wrap">
+            <canvas id="fan-chart" aria-label="风扇转速历史"></canvas>
+            <div id="fan-chart-empty" class="chart-empty">尚未采集到有效转速反馈</div>
           </div>
-        </article>
-        <article class="panel">
+          <div id="fan-legend" class="legend"></div>
+        </section>
+        <section class="panel">
           <div class="section-heading">
             <div>
               <div class="eyebrow">PWM READBACK</div>
-              <h2>PWM 读数</h2>
+              <h2>PWM 只读读数</h2>
             </div>
-            <span class="read-only-label">只读</span>
+            <span class="read-only-label">READ ONLY</span>
           </div>
           <div class="table-scroll">
             <table>
-              <thead><tr><th>控制器 / 通道</th><th>原始值</th><th>占空比</th><th>Enable</th></tr></thead>
-              <tbody id="pwm-rows"><tr><td colspan="4" class="empty-cell">等待数据</td></tr></tbody>
+              <thead><tr><th>控制器 / 通道</th><th>原始值</th><th>占空比</th><th>Enable</th><th>状态</th></tr></thead>
+              <tbody id="pwm-rows"><tr><td colspan="5" class="empty-cell">等待数据</td></tr></tbody>
             </table>
           </div>
-          <p class="panel-note">占空比按 raw ÷ 255 计算。此版本只读取 sysfs，不提供任何 PWM 写入接口。</p>
-        </article>
+          <p class="panel-note">PWM Readback 只代表 sysfs 当前读数，不代表已经确认物理风扇映射，也不提供 PWM 写入能力。</p>
+        </section>
       </section>
 
-      <section class="panel">
-        <div class="section-heading">
+      <section id="page-sensors" class="page" aria-labelledby="sensors-page-title" hidden>
+        <div class="page-heading">
           <div>
-            <div class="eyebrow">STORAGE THERMALS</div>
-            <h2>磁盘温度</h2>
+            <div class="eyebrow">SENSOR INVENTORY</div>
+            <h1 id="sensors-page-title">温度传感器</h1>
+            <p>按传感器来源与硬件类别查看实时读数和数据质量。</p>
           </div>
-          <span class="subtle" id="disk-count">— 块设备</span>
+          <span id="sensor-count" class="count-pill">— 个通道</span>
         </div>
-        <div class="table-scroll">
-          <table class="disk-table">
-            <thead><tr><th>DSM 设备</th><th>型号</th><th>容量</th><th>温度</th><th>状态</th></tr></thead>
-            <tbody id="disk-rows"><tr><td colspan="5" class="empty-cell">等待磁盘数据</td></tr></tbody>
-          </table>
-        </div>
-        <p class="panel-note">磁盘数据来自 synodisk --enum。该命令返回的 Slot ID 不作为物理盘位映射依据。</p>
+        <section class="panel">
+          <div class="section-heading">
+            <div>
+              <div class="eyebrow">LIVE TELEMETRY</div>
+              <h2>温度趋势</h2>
+            </div>
+            <span class="subtle">内存环形缓存 · 最近 15 分钟</span>
+          </div>
+          <div class="chart-wrap">
+            <canvas id="temp-chart" aria-label="温度历史"></canvas>
+            <div id="temp-chart-empty" class="chart-empty">正在积累温度采样…</div>
+          </div>
+          <div id="temp-legend" class="legend"></div>
+        </section>
+        <section class="panel">
+          <div class="section-heading">
+            <div>
+              <div class="eyebrow">ALL TEMPERATURE SOURCES</div>
+              <h2>传感器清单</h2>
+            </div>
+            <span class="subtle">未经验证的数据不会自动参与温控</span>
+          </div>
+          <div class="table-scroll">
+            <table>
+              <thead><tr><th>硬件类别</th><th>传感器</th><th>读数</th><th>质量状态</th><th>数据来源</th></tr></thead>
+              <tbody id="sensor-rows"><tr><td colspan="5" class="empty-cell">等待传感器数据</td></tr></tbody>
+            </table>
+          </div>
+        </section>
       </section>
 
-      <section class="panel source-panel">
-        <div class="section-heading">
+      <section id="page-diagnostics" class="page" aria-labelledby="diagnostics-page-title" hidden>
+        <div class="page-heading">
           <div>
-            <div class="eyebrow">COLLECTOR HEALTH</div>
-            <h2>数据源状态</h2>
+            <div class="eyebrow">DIAGNOSTICS</div>
+            <h1 id="diagnostics-page-title">采集诊断</h1>
+            <p>底层数据源、设备访问状态与原始通道信息。</p>
           </div>
+          <span class="read-only-note">只读诊断</span>
         </div>
-        <div id="source-status" class="source-grid"></div>
+        <section class="panel">
+          <div class="section-heading">
+            <div>
+              <div class="eyebrow">COLLECTOR HEALTH</div>
+              <h2>数据源状态</h2>
+            </div>
+            <span id="diagnostic-source-count" class="subtle">— 个数据源</span>
+          </div>
+          <div id="source-status" class="source-grid"></div>
+        </section>
+        <div class="two-column">
+          <section class="panel">
+            <div class="section-heading">
+              <div>
+                <div class="eyebrow">FAN TACHOMETERS</div>
+                <h2>风扇转速通道</h2>
+              </div>
+              <span id="fan-count" class="subtle">— 个通道</span>
+            </div>
+            <div class="table-scroll">
+              <table>
+                <thead><tr><th>控制器 / 通道</th><th>转速</th><th>状态</th></tr></thead>
+                <tbody id="fan-rows"><tr><td colspan="3" class="empty-cell">等待数据</td></tr></tbody>
+              </table>
+            </div>
+            <p class="panel-note">通道读数不自动映射到物理分区。无转速反馈不等于风扇物理停止。</p>
+          </section>
+          <section class="panel">
+            <div class="section-heading">
+              <div>
+                <div class="eyebrow">DEVICE INVENTORY</div>
+                <h2>存储设备原始清单</h2>
+              </div>
+              <span id="disk-count" class="subtle">— 块设备</span>
+            </div>
+            <div class="table-scroll">
+              <table>
+                <thead><tr><th>DSM 设备</th><th>型号</th><th>容量</th><th>温度</th><th>状态</th></tr></thead>
+                <tbody id="disk-rows"><tr><td colspan="5" class="empty-cell">等待磁盘数据</td></tr></tbody>
+              </table>
+            </div>
+            <p class="panel-note">synodisk 返回的 Slot ID 在当前硬件基线中为 -1；物理盘位由独立硬件布局配置映射。</p>
+          </section>
+        </div>
       </section>
     </main>
 
-    <footer>
-      <div class="footer-lock">▣</div>
+    <footer class="app-footer">
+      <span class="footer-mark">ST</span>
       <div>
-        <strong>SynoThermal v0.1.0 · Read-only build</strong>
+        <strong>SynoThermal v0.1 · Read-only monitor</strong>
         <p>仅进行硬件状态读取与展示。未实现 PWM 写入、风扇控制策略、条件关联或自动调速。</p>
       </div>
+      <span class="footer-spacer"></span>
+      <span class="footer-build">Topology-first UI</span>
     </footer>
+  </div>
+
+  <div id="drawer-backdrop" class="drawer-backdrop" hidden>
+    <aside id="detail-drawer" class="detail-drawer" role="dialog" aria-modal="true" aria-labelledby="drawer-title">
+      <div class="drawer-header">
+        <div>
+          <div class="eyebrow">HARDWARE DETAILS</div>
+          <h2 id="drawer-title">设备详情</h2>
+          <p id="drawer-subtitle"></p>
+        </div>
+        <button id="drawer-close" class="drawer-close" type="button" aria-label="关闭详情">×</button>
+      </div>
+      <div id="drawer-content" class="drawer-content"></div>
+    </aside>
   </div>
 </body>
 </html>

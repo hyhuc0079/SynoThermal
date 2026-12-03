@@ -1,5 +1,5 @@
 package="SynoThermal"
-version="0.1.0-0011"
+version="0.1.0-0012"
 displayname="SynoThermal"
 description="Read-only hardware temperature, fan RPM and PWM monitoring for DSM 7"
 maintainer="hyhuc0079"

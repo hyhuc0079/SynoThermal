@@ -2,7 +2,7 @@
 
 群晖 DSM 硬件温度、风扇转速及 PWM 只读监控面板。
 
-**Current release line: v0.1.0 — Read-only monitoring prototype**
+**v0.1.0-rc.1 · DSM 只读监控候选版**　[下载 SPK](https://github.com/hyhuc0079/SynoThermal/releases/tag/v0.1.0-rc.1) · [功能、安装步骤与发行说明](docs/releases/v0.1.0-rc.1.md)
 
 SynoThermal v0.1 turns the verified ds10 hardware-discovery work into a small DSM package. The collector and dashboard run as the dedicated, unprivileged `synothermal` package user. There is no resident root daemon or root-running collector service. A single read-only HBA probe is installed as a runtime ownership-checked file outside the replaceable package target; it is invoked only through ARC's administrator-controlled `spm-exec` grant.
 
@@ -50,7 +50,7 @@ sh -n packaging/scripts/start-stop-status
 sh scripts/build-spk.sh
 ~~~
 
-The output is written to `dist/SynoThermal-0.1.0-0011-noarch.spk`.
+The output is written to `dist/SynoThermal-0.1.0-0012-noarch.spk`.
 
 ### Install
 
@@ -76,7 +76,7 @@ Writable state lives outside the replaceable package target at `/var/packages/Sy
 - `config/` — reserved for user configuration and fan policies
 - `data/` — reserved for persistent application data
 
-The old `postuninst` hook is also called during DSM upgrades, so it removes only the transient PID file and the dedicated root-owned HBA probe; it must never recursively delete the package `var` directory. The new `postinst` / `postupgrade` hooks then install the probe for the replacement version. PWM and fan-control configuration is not yet implemented in v0.1.
+During upgrade, the old postuninst hook removes the transient PID file. DSM deploys the replacement probe from the outer SPK scripts directory.
 
 ## Collection intervals
 

@@ -134,7 +134,29 @@ jobs:
       - name: Upload DSM package
         uses: actions/upload-artifact@v4
         with:
-          name: SynoThermal-v0.1.0-0011-SPK
+          name: SynoThermal-v0.1.0-0012-SPK
           path: dist/*.spk
           if-no-files-found: error
           retention-days: 30
+
+  publish-rc1:
+    needs: test-and-package
+    if: github.event_name == 'push' && github.ref == 'refs/heads/ui/topology-first' && github.event.head_commit.message == 'Release SynoThermal v0.1.0-rc.1'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: SynoThermal-v0.1.0-0012-SPK
+          path: dist
+      - name: Publish verified DSM package as a prerelease
+        working-directory: dist
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          sha256sum SynoThermal-0.1.0-0012-noarch.spk > SHA256SUMS
+          gh release create v0.1.0-rc.1 SynoThermal-0.1.0-0012-noarch.spk SHA256SUMS \
+            --target "$GITHUB_SHA" --prerelease --title "SynoThermal v0.1.0-rc.1" \
+            --notes-file ../docs/releases/v0.1.0-rc.1.md

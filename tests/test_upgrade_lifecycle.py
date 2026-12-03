@@ -35,7 +35,7 @@ class UpgradeLifecycleTests(unittest.TestCase):
 
     def test_release_version_is_bumped(self):
         info = (ROOT / "packaging" / "INFO").read_text()
-        self.assertIn('version="0.1.0-0011"', info)
+        self.assertIn('version="0.1.0-0012"', info)
 
 
 if __name__ == "__main__":

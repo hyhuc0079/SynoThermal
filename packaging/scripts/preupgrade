@@ -1,0 +1,18 @@
+#!/bin/sh
+# Read-only preflight. DSM stops the old service before calling this hook.
+# Do not move, delete, or modify package data here.
+set -eu
+
+PKG_NAME="${SYNOPKG_PKGNAME:-SynoThermal}"
+if [ "$PKG_NAME" != "SynoThermal" ]; then
+    echo "Unexpected package identity: $PKG_NAME" >&2
+    exit 1
+fi
+
+VAR_DIR="/var/packages/${PKG_NAME}/var"
+if [ -e "$VAR_DIR" ] && [ ! -d "$VAR_DIR" ]; then
+    echo "Package data path exists but is not a directory: $VAR_DIR" >&2
+    exit 1
+fi
+
+exit 0

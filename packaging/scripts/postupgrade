@@ -1,0 +1,28 @@
+#!/bin/sh
+# Validate the replacement.
+set -eu
+umask 027
+
+PKG_NAME="${SYNOPKG_PKGNAME:-SynoThermal}"
+PKG_DIR="${SYNOPKG_PKGDEST:-/var/packages/${PKG_NAME}/target}"
+PKG_BASE="/var/packages/${PKG_NAME}"
+VAR_DIR="${PKG_BASE}/var"
+
+if [ "$PKG_NAME" != "SynoThermal" ]; then
+    echo "Unexpected package identity: $PKG_NAME" >&2
+    exit 1
+fi
+
+for required_file in server.py supervisor.py; do
+    if [ ! -r "$PKG_DIR/$required_file" ]; then
+        echo "Upgraded package payload is incomplete: $PKG_DIR/$required_file" >&2
+        exit 1
+    fi
+done
+
+# Keep writable state outside target: DSM replaces target during an upgrade.
+# Existing config/data/log content is deliberately retained.
+mkdir -p "$VAR_DIR/run" "$VAR_DIR/log" "$VAR_DIR/config" "$VAR_DIR/data"
+chmod 750 "$VAR_DIR/run" "$VAR_DIR/log" "$VAR_DIR/config" "$VAR_DIR/data"
+
+exit 0

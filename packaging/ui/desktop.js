@@ -4,7 +4,7 @@ Ext.define("Hyhuc.SynoThermal.Monitor", {
   constructor: function (options) {
     const frame = {
       tag: "iframe", title: "SynoThermal",
-      src: "/webman/3rdparty/SynoThermal/index.html?v=13",
+      src: "/webman/3rdparty/SynoThermal/index.html?v=14",
       style: "display:block;border:0;width:100%;height:100%"
     };
     const defaults = {

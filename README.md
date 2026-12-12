@@ -2,6 +2,8 @@
 
 群晖 DSM 硬件温度、风扇转速及 PWM 只读监控面板。
 
+**源码构建 0014** 修复 DSM 桌面壁纸和任务栏样式异常。覆盖升级后按 Ctrl + F5 刷新桌面。下方 RC2 下载仍为 0013。
+
 **v0.1.0-rc.2 · DSM 只读监控候选版**　[下载 SPK](https://github.com/hyhuc0079/SynoThermal/releases/tag/v0.1.0-rc.2) · [功能、安装步骤与发行说明](docs/releases/v0.1.0-rc.2.md)
 
 SynoThermal v0.1 turns the verified ds10 hardware-discovery work into a small DSM package. The collector and dashboard run as the dedicated, unprivileged `synothermal` package user. There is no resident root daemon or root-running collector service. A single read-only HBA probe is installed as a runtime ownership-checked file outside the replaceable package target; it is invoked only through ARC's administrator-controlled `spm-exec` grant.
@@ -50,14 +52,14 @@ sh -n packaging/scripts/start-stop-status
 sh scripts/build-spk.sh
 ~~~
 
-The output is written to `dist/SynoThermal-0.1.0-0013-noarch.spk`.
+The output is written to `dist/SynoThermal-0.1.0-0014-noarch.spk`.
 
 ### Install
 
 1. Open DSM **Package Center → Manual Install**.
 2. Select the generated .spk.
 3. Start SynoThermal from Package Center.
-4. For build 0013, sign in as a DSM administrator and launch SynoThermal from the main menu. Drag the icon to the desktop to pin it. The DSM window uses a same-origin CGI with DSM session and administrators group checks and requires curl. The original http://NAS-IP:8765/ remains unauthenticated. Restrict it to trusted clients.
+4. For build 0014, sign in as a DSM administrator and launch SynoThermal from the main menu. Drag the icon to the desktop to pin it. The DSM window uses a same-origin CGI with DSM session and administrators group checks and requires curl. The original http://NAS-IP:8765/ remains unauthenticated. Restrict it to trusted clients.
 
 On ds10, unassigned NVMe controllers default to M.2, including blank drives. This is a layout assumption, not automatic form factor detection. Set an explicit entry such as `nvmePlacement: { nvme3: "internal" }` in web/app.js for a U.2 controller. Verify controller numbers after hardware changes.
 

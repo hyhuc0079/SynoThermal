@@ -44,6 +44,12 @@ class ServerReadOnlyTests(unittest.TestCase):
         self.assertTrue(payload["ok"])
         self.assertTrue(payload["read_only"])
 
+    def test_dashboard_endpoint(self):
+        with urllib.request.urlopen(self.base + "/api/v1/dashboard", timeout=2) as response:
+            data = json.load(response)
+        self.assertEqual(data["snapshot"], DummyMonitor().snapshot())
+        self.assertEqual(data["samples"], [])
+
     def test_snapshot_endpoint(self):
         with urllib.request.urlopen(self.base + "/api/v1/snapshot", timeout=2) as response:
             payload = json.loads(response.read().decode("utf-8"))

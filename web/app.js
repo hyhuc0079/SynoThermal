@@ -28,7 +28,8 @@ const HOST_LAYOUTS = {
   ds10: {
     internalId: 25,
     frontBays: 24,
-    nvmePlacement: { nvme0: "m2" }
+    defaultNvmePlacement: "m2",
+    nvmePlacement: {}
   }
 };
 
@@ -78,6 +79,7 @@ function getProfile(host, disks) {
   const profile = { internalDiskPaths: [], frontBayByPath: {}, nvmePlacement: {} };
   if (!layout) return profile;
   profile.nvmePlacement = layout.nvmePlacement;
+  profile.defaultNvmePlacement = layout.defaultNvmePlacement;
   profile.frontBays = layout.frontBays;
   const counts = new Map();
   for (const disk of disks) counts.set(disk.id, (counts.get(disk.id) || 0) + 1);
@@ -238,7 +240,7 @@ function renderStorage(snapshot) {
   const unplacedDisks = disks.filter((disk) => !internalPaths.has(disk.path) && !Object.prototype.hasOwnProperty.call(bayByPath, disk.path));
 
   sensors.filter((sensor) => sensor.group === "nvme").forEach((sensor) => {
-    const placement = profile.nvmePlacement && profile.nvmePlacement[sensor.device];
+    const placement = profile.nvmePlacement[sensor.device] || profile.defaultNvmePlacement;
     if (placement === "m2") m2Devices.push(sensor);
     else if (placement === "internal") internalNvme.push(sensor);
     else unplacedNvme.push(sensor);
@@ -610,18 +612,34 @@ function renderSnapshot(snapshot) {
   renderDisks(snapshot.disks || []);
   renderSensorRows(snapshot.sensors || []);
 }
+let dsmToken;
+async function getDashboard() {
+  const options = { cache: "no-store", mode: "same-origin", redirect: "error" };
+  if (!window.location.pathname.startsWith("/webman/3rdparty/SynoThermal/")) {
+    return fetch("/api/v1/dashboard", options);
+  }
+  if (dsmToken === undefined) {
+    try {
+      const session = await fetch("/webman/login.cgi", options);
+      dsmToken = (await session.json()).SynoToken || "";
+    } catch (_) {
+      dsmToken = "";
+    }
+  }
+  if (dsmToken) options.headers = { "X-SYNO-TOKEN": dsmToken };
+  const response = await fetch("dashboard.cgi", options);
+  if (response.status === 403) dsmToken = undefined;
+  return response;
+}
+
 async function refresh() {
   const button = $("refresh");
   button.disabled = true;
   try {
-    const responses = await Promise.all([
-      fetch("/api/v1/snapshot", { cache: "no-store" }),
-      fetch("/api/v1/history?minutes=15", { cache: "no-store" })
-    ]);
-    if (!responses[0].ok || !responses[1].ok) throw new Error("API request failed");
-    const snapshot = await responses[0].json();
-    const history = await responses[1].json();
-    lastSamples = history.samples || [];
+    const response = await getDashboard();
+    if (!response.ok) throw new Error("HTTP " + response.status);
+    const { snapshot, samples } = await response.json();
+    lastSamples = samples || [];
     try {
       renderSnapshot(snapshot);
       renderCharts(snapshot, lastSamples);
@@ -635,7 +653,7 @@ async function refresh() {
     console.error("SynoThermal API request failed:", error);
     setText("server-status", "连接失败");
     $("server-status").className = "connection-status offline";
-    setText("updated-at", "无法读取数据");
+    setText("updated-at", error.message === "HTTP 403" ? "请使用 DSM 管理员账号重新登录" : "无法读取数据 · " + error.message);
   } finally {
     button.disabled = false;
   }

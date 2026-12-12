@@ -2,7 +2,7 @@
 
 群晖 DSM 硬件温度、风扇转速及 PWM 只读监控面板。
 
-**v0.1.0-rc.1 · DSM 只读监控候选版**　[下载 SPK](https://github.com/hyhuc0079/SynoThermal/releases/tag/v0.1.0-rc.1) · [功能、安装步骤与发行说明](docs/releases/v0.1.0-rc.1.md)
+**v0.1.0-rc.2 · DSM 只读监控候选版**　[下载 SPK](https://github.com/hyhuc0079/SynoThermal/releases/tag/v0.1.0-rc.2) · [功能、安装步骤与发行说明](docs/releases/v0.1.0-rc.2.md)
 
 SynoThermal v0.1 turns the verified ds10 hardware-discovery work into a small DSM package. The collector and dashboard run as the dedicated, unprivileged `synothermal` package user. There is no resident root daemon or root-running collector service. A single read-only HBA probe is installed as a runtime ownership-checked file outside the replaceable package target; it is invoked only through ARC's administrator-controlled `spm-exec` grant.
 
@@ -50,14 +50,16 @@ sh -n packaging/scripts/start-stop-status
 sh scripts/build-spk.sh
 ~~~
 
-The output is written to `dist/SynoThermal-0.1.0-0012-noarch.spk`.
+The output is written to `dist/SynoThermal-0.1.0-0013-noarch.spk`.
 
 ### Install
 
 1. Open DSM **Package Center → Manual Install**.
 2. Select the generated .spk.
 3. Start SynoThermal from Package Center.
-4. Open http://NAS-IP:8765/.
+4. For build 0013, sign in as a DSM administrator and launch SynoThermal from the main menu. Drag the icon to the desktop to pin it. The DSM window uses a same-origin CGI with DSM session and administrators group checks and requires curl. The original http://NAS-IP:8765/ remains unauthenticated. Restrict it to trusted clients.
+
+On ds10, unassigned NVMe controllers default to M.2, including blank drives. This is a layout assumption, not automatic form factor detection. Set an explicit entry such as `nvmePlacement: { nvme3: "internal" }` in web/app.js for a U.2 controller. Verify controller numbers after hardware changes.
 
 Installing or starting the package does not require a DSM reboot. The service can be stopped and started through Package Center. A small supervisor process also runs as `synothermal` and restarts the HTTP service if it exits unexpectedly; it does not run as root.
 
@@ -103,6 +105,7 @@ Sensor readings are tagged as valid, unverified, suspect, unavailable, fault, or
 ## API
 
 - GET /api/v1/healthz
+- GET /api/v1/dashboard (snapshot and 15 minutes of samples)
 - GET /api/v1/snapshot
 - GET /api/v1/history?minutes=10
 

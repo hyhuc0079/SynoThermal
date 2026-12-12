@@ -59,6 +59,10 @@ class Handler(BaseHTTPRequestHandler):
             self._send_json(200, {"ok": True, "version": VERSION, "read_only": True})
             return
 
+        if path == "/api/v1/dashboard":
+            self._send_json(200, {"snapshot": MONITOR.snapshot(), "samples": MONITOR.history(15)})
+            return
+
         if path == "/api/v1/snapshot":
             self._send_json(200, MONITOR.snapshot())
             return

@@ -29,6 +29,11 @@ cp "$ROOT/packaging/scripts/postupgrade" "$SPK_DIR/scripts/postupgrade"
 cp "$ROOT/packaging/scripts/postuninst" "$SPK_DIR/scripts/postuninst"
 cp "$ROOT/src/"*.py "$PKG_ROOT/"
 cp "$ROOT/web/"* "$PKG_ROOT/www/"
+cp -R "$ROOT/packaging/ui" "$PKG_ROOT/ui"
+cp "$ROOT/web/"* "$PKG_ROOT/ui/"
+chmod 755 "$PKG_ROOT/ui/dashboard.cgi"
+cp "$PKG_ROOT/ui/images/icon_72.png" "$SPK_DIR/PACKAGE_ICON.PNG"
+cp "$PKG_ROOT/ui/images/icon_256.png" "$SPK_DIR/PACKAGE_ICON_256.PNG"
 cp "$ROOT/tools/hardware-audit/hba_mpi_temp_probe.py" "$PKG_ROOT/tools/hardware-audit/"
 
 cp "$HBA_PROBE" "$SPK_DIR/scripts/hba_mpi_temp_probe.py"
@@ -56,7 +61,7 @@ printf 'extractsize="%s"\n' "$EXTRACT_SIZE" >> "$SPK_DIR/INFO"
 # INFO is deliberately the first outer member. Avoid archiving "." so that
 # paths have no leading "./" component. Use USTAR for the outer SPK too.
 tar --format=ustar --owner=0 --group=0 --numeric-owner \
-    -cf "$OUT" -C "$SPK_DIR" INFO package.tgz scripts conf LICENSE
+    -cf "$OUT" -C "$SPK_DIR" INFO package.tgz scripts conf LICENSE PACKAGE_ICON.PNG PACKAGE_ICON_256.PNG
 
 echo "Built: $OUT"
 echo "Package version: $VERSION"
